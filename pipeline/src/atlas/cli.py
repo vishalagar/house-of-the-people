@@ -60,9 +60,33 @@ def _report(label: str, stats, chosen: int) -> None:
 
 
 @app.command()
-def extract():
-    """Text layer or OCR per page, with a quality score."""
-    raise typer.Exit("extract: not built yet")
+def extract(
+    lok_sabha: Annotated[list[int], typer.Option(help="Lok Sabha number, repeatable")] = [3, 16],  # noqa: B006
+    min_free_gb: Annotated[float, typer.Option(help="Stop when the disk has less free")] = 3.0,
+):
+    """Text layer per page with a route and quality score -> data/interim/pages."""
+    from atlas.extract.stage import LowDiskError, run_extract
+    from atlas.paths import INTERIM, RAW
+
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    try:
+        routes = run_extract(RAW, INTERIM, set(lok_sabha), min_free_gb)
+    except LowDiskError as exc:
+        raise typer.Exit(f"extract stopped: {exc}") from exc
+    typer.echo(f"pages per route: {routes}")
+
+
+@app.command()
+def segment(
+    lok_sabha: Annotated[list[int], typer.Option(help="Lok Sabha number, repeatable")] = [3, 16],  # noqa: B006
+):
+    """Split sittings into speeches -> data/interim/speeches.parquet."""
+    from atlas.paths import INTERIM
+    from atlas.segment.stage import run_segment
+
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    files, speeches = run_segment(INTERIM, set(lok_sabha))
+    typer.echo(f"{files} files, {speeches} speeches")
 
 
 if __name__ == "__main__":
