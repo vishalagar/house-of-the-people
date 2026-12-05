@@ -1,0 +1,128 @@
+{
+ "uuid": "ed56df43-811b-4424-885b-3ecf33b29201",
+ "_embedded": {
+  "bundles": {
+   "_embedded": {
+    "bundles": [
+     {
+      "name": "ORIGINAL",
+      "_embedded": {
+       "bitstreams": {
+        "_embedded": {
+         "bitstreams": [
+          {
+           "uuid": "4a48e680-a401-4d1a-99e0-96861865bee3",
+           "name": "0406_16_I.pdf",
+           "sizeBytes": 1240126,
+           "checkSum": {
+            "checkSumAlgorithm": "MD5",
+            "value": "b4ce0671f50b6765b93397c024b58d5d"
+           },
+           "_links": {
+            "content": {
+             "href": "https://elibrary.sansad.in/server/api/core/bitstreams/4a48e680-a401-4d1a-99e0-96861865bee3/content"
+            }
+           }
+          },
+          {
+           "uuid": "cb7a3f77-a502-470f-8215-b9990a12ba14",
+           "name": "lsd_16_01_04-06-2014_english.pdf",
+           "sizeBytes": 299648,
+           "checkSum": {
+            "checkSumAlgorithm": "MD5",
+            "value": "6268901640e99f740874af64452d0dab"
+           },
+           "_links": {
+            "content": {
+             "href": "https://elibrary.sansad.in/server/api/core/bitstreams/cb7a3f77-a502-470f-8215-b9990a12ba14/content"
+            }
+           }
+          }
+         ]
+        }
+       }
+      }
+     },
+     {
+      "name": "TEXT",
+      "_embedded": {
+       "bitstreams": {
+        "_embedded": {
+         "bitstreams": [
+          {
+           "uuid": "732b5927-ab18-4742-a0f3-1bfb6d79aea3",
+           "name": "0406_16_I.pdf.txt",
+           "sizeBytes": 48815,
+           "checkSum": {
+            "checkSumAlgorithm": "MD5",
+            "value": "e001e2512d48ad863eebfde47fb54db7"
+           },
+           "_links": {
+            "content": {
+             "href": "https://elibrary.sansad.in/server/api/core/bitstreams/732b5927-ab18-4742-a0f3-1bfb6d79aea3/content"
+            }
+           }
+          },
+          {
+           "uuid": "ec87a61f-a65b-4d36-ab20-dab37005871c",
+           "name": "lsd_16_01_04-06-2014_english.pdf.txt",
+           "sizeBytes": 48636,
+           "checkSum": {
+            "checkSumAlgorithm": "MD5",
+            "value": "1f61de9987dc6be2d4f26de99bef13d0"
+           },
+           "_links": {
+            "content": {
+             "href": "https://elibrary.sansad.in/server/api/core/bitstreams/ec87a61f-a65b-4d36-ab20-dab37005871c/content"
+            }
+           }
+          }
+         ]
+        }
+       }
+      }
+     },
+     {
+      "name": "THUMBNAIL",
+      "_embedded": {
+       "bitstreams": {
+        "_embedded": {
+         "bitstreams": [
+          {
+           "uuid": "6b8d9eaa-86b1-45a3-9b3c-e8c0650cdac9",
+           "name": "0406_16_I.pdf.jpg",
+           "sizeBytes": 3403,
+           "checkSum": {
+            "checkSumAlgorithm": "MD5",
+            "value": "ca5565e8f99e11668336b04cfa1e8118"
+           },
+           "_links": {
+            "content": {
+             "href": "https://elibrary.sansad.in/server/api/core/bitstreams/6b8d9eaa-86b1-45a3-9b3c-e8c0650cdac9/content"
+            }
+           }
+          },
+          {
+           "uuid": "10b1c3d7-89ab-4122-90c6-2b436e758505",
+           "name": "lsd_16_01_04-06-2014_english.pdf.jpg",
+           "sizeBytes": 2992,
+           "checkSum": {
+            "checkSumAlgorithm": "MD5",
+            "value": "bcfc19120a7612745d8498efeb7a39bf"
+           },
+           "_links": {
+            "content": {
+             "href": "https://elibrary.sansad.in/server/api/core/bitstreams/10b1c3d7-89ab-4122-90c6-2b436e758505/content"
+            }
+           }
+          }
+         ]
+        }
+       }
+      }
+     }
+    ]
+   }
+  }
+ }
+}

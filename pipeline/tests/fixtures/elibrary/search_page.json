@@ -1,0 +1,218 @@
+{
+ "_embedded": {
+  "searchResult": {
+   "page": {
+    "number": 0,
+    "size": 3,
+    "totalPages": 2231,
+    "totalElements": 6692
+   },
+   "_embedded": {
+    "objects": [
+     {
+      "_embedded": {
+       "indexableObject": {
+        "uuid": "8fe506ed-b22d-47a5-b9ab-7daa18691fc9",
+        "handle": "123456789/1467381",
+        "name": "Lok Sabha Debates",
+        "metadata": {
+         "dc.date.accessioned": [
+          {
+           "value": "2025-03-17T12:43:42Z",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.date.available": [
+          {
+           "value": "2025-03-17T12:43:42Z",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.date.issued": [
+          {
+           "value": "2023-01-31",
+           "language": "en",
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.date.year": [
+          {
+           "value": "2023",
+           "language": "en",
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.identifier.loksabhanumber": [
+          {
+           "value": "17",
+           "language": "en",
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.identifier.sessionnumber": [
+          {
+           "value": "XI",
+           "language": "en",
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.identifier.uri": [
+          {
+           "value": "https://elibrary.sansad.in/handle/123456789/1467381",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.language.iso": [
+          {
+           "value": "Original",
+           "language": "en",
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.title": [
+          {
+           "value": "Lok Sabha Debates",
+           "language": "en",
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.type": [
+          {
+           "value": "Full Text",
+           "language": "en",
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ]
+        }
+       }
+      }
+     },
+     {
+      "_embedded": {
+       "indexableObject": {
+        "uuid": "9d528396-c7ec-4249-aeb8-ab4e27ff0ca2",
+        "handle": "123456789/1470648",
+        "name": "Lok Sabha Debates",
+        "metadata": {
+         "dc.date.accessioned": [
+          {
+           "value": "2025-03-17T20:52:36Z",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.date.available": [
+          {
+           "value": "2025-03-17T20:52:36Z",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.date.issued": [
+          {
+           "value": "1980-03-11",
+           "language": "en",
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.date.year": [
+          {
+           "value": "1980",
+           "language": "en",
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.identifier.loksabhanumber": [
+          {
+           "value": "07",
+           "language": "en",
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.identifier.sessionnumber": [
+          {
+           "value": "II",
+           "language": "en",
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.identifier.uri": [
+          {
+           "value": "https://elibrary.sansad.in/handle/123456789/1470648",
+           "language": null,
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.language.iso": [
+          {
+           "value": "Original",
+           "language": "en",
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.title": [
+          {
+           "value": "Lok Sabha Debates",
+           "language": "en",
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ],
+         "dc.type": [
+          {
+           "value": "Full Text",
+           "language": "en",
+           "authority": null,
+           "confidence": -1,
+           "place": 0
+          }
+         ]
+        }
+       }
+      }
+     }
+    ]
+   }
+  }
+ }
+}
