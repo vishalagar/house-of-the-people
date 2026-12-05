@@ -144,3 +144,15 @@ def test_crawl_stops_when_disk_is_low(tmp_path: Path):
     stats = crawl(client, tmp_path, 16, min_free_gb=1e9)
     assert (stats.sittings, stats.fetched) == (1, 0)
     assert not any("/core/items/" in h for h in hits)
+
+
+def test_unsafe_dates_are_rejected():
+    payload = load("search_page.json")
+    obj = payload["_embedded"]["searchResult"]["_embedded"]["objects"][0]
+    obj["_embedded"]["indexableObject"]["metadata"]["dc.date.issued"] = [{"value": "../../x"}]
+    with pytest.raises(ParseError):
+        parse_search_page(payload, "original")
+    item = SittingItem("u", "h", "t", "../../x", 3, "I", "Original", "original")
+    bs = parse_item_bitstreams(load("item_embed.json"))[0]
+    with pytest.raises(ValueError):
+        bs.filename(item)

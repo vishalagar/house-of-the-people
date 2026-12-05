@@ -125,8 +125,10 @@ def fetch_item(
         if bs.uuid in done:
             skipped += 1
             continue
-        path = out / bs.filename(item)
         try:
+            path = out / bs.filename(item)
+            if not path.resolve().is_relative_to(out.resolve()):
+                raise ValueError(f"path escapes {out}: {path}")
             dl = client.download(bs.content_url, path)
         except Exception as exc:  # noqa: BLE001
             log.error("download failed %s: %s", bs.content_url, exc)

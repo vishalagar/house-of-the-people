@@ -23,6 +23,7 @@ COLLECTIONS: dict[str, str] = {
 }
 
 _SAFE = re.compile(r"[^A-Za-z0-9._-]+")
+_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
 class ParseError(ValueError):
@@ -58,8 +59,11 @@ class Bitstream:
 
     def filename(self, item: SittingItem) -> str:
         """Unique, path-safe local name: date, short bitstream id, sanitised source name."""
+        if not _DATE.match(item.date):
+            raise ValueError(f"unsafe sitting date {item.date!r}")
         safe = _SAFE.sub("_", self.name).strip("._") or "file.pdf"
-        return f"{item.date}_{self.uuid[:8]}_{safe}"
+        uid = _SAFE.sub("_", self.uuid[:8]).strip("._") or "x"
+        return f"{item.date}_{uid}_{safe}"
 
 
 def search_params(collection_uuid: str, lok_sabha: int, page: int) -> dict[str, str]:
@@ -81,11 +85,14 @@ def parse_item(obj: dict[str, Any], collection: str) -> SittingItem:
     try:
         md = obj["metadata"]
         ls = _first(md, "dc.identifier.loksabhanumber")
+        date = _first(md, "dc.date.issued")
+        if not _DATE.match(date):
+            raise ValueError(f"sitting date {date!r} is not YYYY-MM-DD")
         return SittingItem(
             uuid=obj["uuid"],
             handle=obj["handle"],
             title=obj.get("name", ""),
-            date=_first(md, "dc.date.issued"),
+            date=date,
             lok_sabha=int(ls),
             session=_first(md, "dc.identifier.sessionnumber"),
             language=_first(md, "dc.language.iso"),
