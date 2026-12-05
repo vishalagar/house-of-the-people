@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import re
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -14,6 +14,7 @@ import pyarrow.parquet as pq
 
 from atlas.link.match import Candidate, Link, candidates, match
 from atlas.link.roster import Member, fetch_roster, load_roster, roster_path, save_roster
+from atlas.link.tcpd import CITATION, SeatParty, assign, load_winners, same_party
 from atlas.scrape.polite import PoliteClient
 
 log = logging.getLogger(__name__)
@@ -94,15 +95,41 @@ def ministers_observed(rows: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
     return sorted(seen.values(), key=lambda x: (x["date"], x["title"]))
 
 
+def seats_by_lok_sabha(raw: Path, interim: Path, rosters: dict[int, list[Member]]
+                       ) -> dict[tuple[int, int], SeatParty]:
+    """Party and seat per member per Lok Sabha (TCPD where matched); writes members_ls.parquet."""
+    path = raw / "tcpd" / "All_States_GE.csv.gz"
+    winners = load_winners(path, set(rosters)) if path.exists() else []
+    if not winners:
+        log.warning("TCPD file missing: %s; using sansad.in latest party and seat", path)
+    rows, out = [], {}
+    for ls, roster in rosters.items():
+        latest = {m.member_id: m for m in roster}
+        for sp in assign(roster, [w for w in winners if w.lok_sabha == ls]):
+            out[(sp.member_id, ls)] = sp
+            m = latest[sp.member_id]
+            rows.append({**asdict(sp), "name": m.full_name, "latest_party": m.party,
+                         "latest_constituency": m.constituency,
+                         "party_changed": not same_party(sp.party, m.party),
+                         "citation": CITATION if sp.source == "tcpd" else "sansad.in"})
+    pq.write_table(pa.Table.from_pylist(rows), interim / "members_ls.parquet")
+    return out
+
+
 def run_link(raw: Path, interim: Path, lok_sabhas: set[int]) -> dict[str, int]:
     cols = ["speech_id", "sitting_id", "lok_sabha", "collection", "date", "speaker_raw", "role",
             "constituency", "minister_name"]
     speeches = [s for s in pq.read_table(interim / "speeches.parquet", columns=cols).to_pylist()
                 if s["lok_sabha"] in lok_sabhas]
     rosters = get_rosters(raw, lok_sabhas)
+    seats = seats_by_lok_sabha(raw, interim, rosters)
+    # Match against the seat held in that Lok Sabha (TCPD), not the member's latest one.
+    rosters = {ls: [replace(m, constituency=seats[(m.member_id, ls)].constituency,
+                            party=seats[(m.member_id, ls)].party) for m in r]
+               for ls, r in rosters.items()}
     pools = {ls: candidates(r) for ls, r in rosters.items()}
     officers = {ls: officer_ids(rosters[ls], pools[ls], ls) for ls in rosters}
-    names = {m.member_id: m for r in rosters.values() for m in r}
+    names = {(m.member_id, m.lok_sabha): m for r in rosters.values() for m in r}
     rows, cache = [], {}
     for sp in speeches:
         # Labels repeat thousands of times; matching depends only on these fields.
@@ -111,7 +138,7 @@ def run_link(raw: Path, interim: Path, lok_sabhas: set[int]) -> dict[str, int]:
         if key not in cache:
             cache[key] = link_speech(sp, pools[sp["lok_sabha"]], officers[sp["lok_sabha"]])
         link = cache[key]
-        member = names.get(link.member_id) if link.member_id else None
+        member = names.get((link.member_id, sp["lok_sabha"])) if link.member_id else None
         rows.append({**sp, "member_id": link.member_id, "confidence": link.confidence,
                      "method": link.method, "member_name": member.full_name if member else None,
                      "member_party": member.party if member else None})

@@ -75,3 +75,20 @@ def test_ministers_observed_by_date():
              "speaker_raw": "The Minister of Railways (Shri Swaran Singh)"}] * 2
     out = ministers_observed(rows)
     assert len(out) == 1 and out[0]["title"] == "The Minister of Railways"
+
+
+def test_tcpd_seat_and_party_for_that_lok_sabha():
+    from dataclasses import replace
+
+    from atlas.link.tcpd import Winner, assign, same_party
+
+    roster = [replace(member(1, "Indrajit", "Gupta", "Midnapore"), state="West Bengal"),
+              replace(member(2, "Lal Krishna", "Advani"), state="Gujarat")]
+    winners = [Winner(3, "west bengal", "Calcutta South West", "INDRAJIT GUPTA", "CPI", 1962,
+                      False, "p1"),
+               Winner(3, "gujarat", "Gandhinagar", "L.K. ADVANI", "BJP", 1962, False, "p2")]
+    got = {s.member_id: s for s in assign(roster, winners)}
+    assert got[1].constituency == "Calcutta South West" and got[1].source == "tcpd"
+    assert got[2].source == "tcpd"  # full name matched to initials + surname
+    assert same_party("Congress", "INC") and same_party("AIADMK", "ADMK")
+    assert not same_party("CP(M)", "CPI")

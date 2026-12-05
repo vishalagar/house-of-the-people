@@ -9,10 +9,32 @@ the speaker labels, so every row points at a speech).
 Official sansad.in member API (`/api_ls/member?loksabha=N`): LS3 539 members, LS16 573
 (including by-elections). Only id, names, gender, party, state, constituency and terms are
 kept; emails, phones, addresses and dates of birth are dropped before saving
-(`data/raw/rosters/`). Caveats: constituency and party are the member's latest, not per
-Lok Sabha, so constituency only adds a small bonus; there is no Rajya Sabha roster, so
-ministers from the Rajya Sabha stay unattributed. TCPD Lok Dhaba (free with citation) can
-later add per-election seat and party.
+(`data/raw/rosters/`). sansad.in gives each member's latest party and seat, so the seat and
+party held in that Lok Sabha come from TCPD (below). There is no Rajya Sabha roster yet, so
+ministers from the Rajya Sabha stay unattributed (TCPD's `rs-data-release` could fill this).
+
+## Party and seat in that Lok Sabha: TCPD
+
+Source: Trivedi Centre for Political Data, Ashoka University, Lok Dhaba general election data
+(`tcpd/tcpd-ld-data-archive`, "LD data as on June 2023", commit `a194c06`), from Election
+Commission of India reports. Free to use with citation; used non-commercially. The Lok Dhaba
+website itself was unreachable on 5 Dec 2026 (HTTPS refused), so the official archive was used.
+Raw file: `data/raw/tcpd/All_States_GE.csv.gz`. Output: `data/interim/members_ls.parquet`.
+
+Each roster member is matched to a winner of that Lok Sabha by name within the same state
+(states mapped to their names at the time: Telangana to Andhra Pradesh, Tamil Nadu to Madras,
+Karnataka to Mysore ...), then all-India if unique. Matched: LS3 485 of 539, LS16 550 of 573;
+the rest (nominated Anglo-Indian members, J&K members in 1962, some spellings) keep sansad.in.
+
+| | LS3 | LS16 |
+|---|---|---|
+| Party in that Lok Sabha differs from sansad.in's latest | 74 | 29 |
+| Seat differs | 159 | 65 |
+
+Spelling-only differences (Congress/INC, AIADMK/ADMK, YSRCP ...) are not counted as changes.
+Typical LS3 changes: Congress then, Janata Party later; CPI in 1962, CPI(M) after the 1964
+split. LS16: e.g. BJD in 2014, BJP later. RLSP/BLSP (3 members) is counted as a change
+because the two codes could not be confirmed as the same party.
 
 ## Method
 
