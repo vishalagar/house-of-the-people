@@ -45,3 +45,19 @@ writes `speeches.parquet` and `segment_files.parquet`. Numbers: `scripts/pilot_r
   turns, too noisy for names and quotes: re-OCR on Kaggle before linking MPs.
 - Speaker labels still missed include "DR. RATNA DE (NAG) (HOOGHLY):", "DR.K. KAMARAJ:",
   "माननीय अÅय± महोदया:", "Shri Cc. Subramaniam:", "Shri Hari Vishnu) Kamath:".
+
+## Full sample, sections split out (5 Dec 2026, 21:29)
+
+167 PDFs (raw 3.9 GB), 26,957 pages, 0 read errors. LS3 now has 55 sittings across every
+year: 1962 24, 1963 9, 1964 8, 1965 7, 1966 7 (the 20-sitting pilot sits in 1962).
+
+| Set | Sittings | Speeches per sitting (median, range) | Speech / written answers / other |
+|---|---|---|---|
+| LS3 | 55 | 490 (1-1,116) | 76% / 19% / 5% |
+| LS3 Hindi | 10 | 208 (6-307) | 74% / 13% / 13% unattributed |
+| LS16 | 73 | 87 (0-461) | 51% / 35% / 7% annexures, 4% papers laid |
+| LS16 Hindi | 10 | 369 (15-704) | 98% (Hindi headings not yet detected) |
+
+Words in speeches over 1,500 words: 21-33%, now mostly real budget and address debates.
+The Hindi glyph repair ran on 1,104 of 1,305 born-digital LS16 Hindi pages; speeches per
+sitting there rose from 169 to 369 because Hindi member labels now parse.
