@@ -92,5 +92,17 @@ def segment(
     typer.echo(f"{files} files, {speeches} speeches, {sections} non-speech sections")
 
 
+@app.command()
+def link(
+    lok_sabha: Annotated[list[int], typer.Option(help="Lok Sabha number, repeatable")] = [3, 16],  # noqa: B006
+):
+    """Link speeches to MPs (sansad.in rosters); below 0.85 confidence stays unattributed."""
+    from atlas.link.stage import run_link
+    from atlas.paths import INTERIM, RAW
+
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    typer.echo(run_link(RAW, INTERIM, set(lok_sabha)))
+
+
 if __name__ == "__main__":
     app()

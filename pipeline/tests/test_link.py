@@ -1,0 +1,77 @@
+from atlas.link.match import MIN_CONFIDENCE, candidates, match
+from atlas.link.names import name_key, romanise
+from atlas.link.roster import Member, parse_page
+from atlas.link.stage import link_chair, ministers_observed
+
+
+def member(mid: int, first: str, last: str, seat: str = "") -> Member:
+    return Member(mid, 3, "Shri", first, last, f"{first} {last}".strip(), "Male", "X", "S",
+                  seat, "3")
+
+
+ROSTER = [
+    member(1, "Satish Chandra", "Samanta", "Tamluk"),
+    member(2, "Gulzarilal", "Nanda", "Sabarkantha"),
+    member(3, "Vijaya", "Ananda"),
+    member(4, "Kotha", "Raghuramaiah"),
+    member(5, "Sougata", "Ray", "Dum Dum"),
+    member(6, "Kinjarapu", "Rammohan Naidu"),
+    member(7, "Vinod Kumar", "Boianapalli"),
+    member(8, "Vinod Kumar", "Sonkar"),
+    member(9, "Kapur", "Singh"),
+    member(10, "Daljit", "Singh"),
+    member(11, "Salam Tonbi", "Singh"),
+    member(12, "Mani Ram", "Bagri"),
+    member(13, "Hukam", "Singh"),
+]
+POOL = candidates(ROSTER)
+
+
+def test_name_keys_fold_spelling_and_script():
+    assert name_key("Shri S. M, Banerjee") == "s m banerji"
+    assert name_key("श्री हुकुम सिंह") == name_key("Hukum Singh") == "hukum sin"
+    assert name_key("डॉ. एम. तंबिदुरै") == "m tanbidurai"
+    assert romanise("बागड़ी") == "bagari"
+
+
+def test_match_full_names_initials_and_surnames():
+    assert match("Shri S. C. Samanta", None, POOL).member_id == 1
+    assert match("Shri Nanda", None, POOL).member_id == 2  # not Vijaya Ananda
+    assert match("Shri Raghuramaiah", None, POOL).member_id == 4
+    assert match("PROF. SAUGATA ROY", None, POOL).member_id == 5
+    assert match("SHRI RAM MOHAN NAIDU KINJARAPU", None, POOL).member_id == 6
+    assert match("श्री बागड़ी", None, POOL).member_id == 12
+
+
+def test_ambiguous_or_weak_matches_stay_unattributed():
+    for label in ("Shri Singh", "SHRI VINOD KUMAR", "Shri T. N. Singh", "SHRI ARUN JAITLEY"):
+        link = match(label, None, POOL)
+        assert link.member_id is None and link.confidence < MIN_CONFIDENCE, label
+
+
+def test_chair_links_only_speaker_and_deputy_after_they_took_the_chair():
+    officers = {"speaker": (13, "1962-04-17"), "deputy_speaker": (2, "1962-04-23")}
+    assert link_chair("Mr. Speaker", "1962-05-01", officers).member_id == 13
+    assert link_chair("Mr. Deputy-Speaker", "1962-05-01", officers).member_id == 2
+    assert link_chair("Mr. Speaker", "1962-04-16", officers).member_id is None  # pro tem
+    assert link_chair("HON. CHAIRPERSON", "1962-05-01", officers).method == \
+        "unattributed:chair_panel"
+
+
+def test_roster_page_drops_contact_details():
+    payload = {"metaDatasDto": {"totalPages": 3}, "membersDtoList": [{
+        "mpsno": 2654, "initial": "Dr.", "firstName": "Farooq", "lastName": "Abdullah",
+        "mpFirstLastName": "Farooq Abdullah", "gender": "Male", "partySname": "J&KNC",
+        "stateName": "Jammu and Kashmir", "constName": "Srinagar", "lsExpr": "7,15,16,17",
+        "email": ["x@example.org"], "phone": ["000"], "dob": "1937-10-21"}]}
+    members, pages = parse_page(payload, 16)
+    assert pages == 3 and members[0].member_id == 2654
+    assert not {"email", "phone", "dob"} & set(members[0].__dataclass_fields__)
+
+
+def test_ministers_observed_by_date():
+    rows = [{"role": "minister", "minister_name": "Shri Swaran Singh", "lok_sabha": 3,
+             "date": "1962-05-01", "speech_id": "a", "member_id": 9,
+             "speaker_raw": "The Minister of Railways (Shri Swaran Singh)"}] * 2
+    out = ministers_observed(rows)
+    assert len(out) == 1 and out[0]["title"] == "The Minister of Railways"
