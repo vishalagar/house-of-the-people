@@ -16,11 +16,13 @@ supports Aryan2, Divya and Surekh. **Licence: GPLv3** (LICENSE file; the README 
 How we use it, to keep this repo's own licence open:
 - Not vendored. `pipeline/scripts/fetch_indic2unicode.py` downloads the pinned commit into
   `data/vendor/` (gitignored) and ports it from Python 2 to 3 there.
-- Off by default. `atlas extract --convert-legacy-hindi` converts legacy-font spans line by
-  line (English spans are kept) and routes those pages `legacy_converted`.
-- **Not yet run or measured**: running the downloaded third-party code needs the owner's
-  go-ahead. Vendoring it instead would put the pipeline under GPLv3; that is a licence choice
-  for the project owner.
+- Off by default. `atlas extract --convert-legacy-hindi` runs it as a separate process (no
+  GPL import into the pipeline), converts legacy-font spans line by line (English spans are
+  kept) and routes those pages `legacy_converted`.
+- Owner chose "run locally only" (5 Dec 2026), not vendoring (that would put the pipeline
+  under GPLv3). **Not yet run or measured**: executing the downloaded code still needs an
+  explicit go-ahead on the machine (a permission rule, or running the command below).
+- Run: `nice -n 10 uv run --extra hindi atlas extract --lok-sabha 16 --convert-legacy-hindi`
 
 ## 2. LS16 Hindi collection: stray glyphs
 

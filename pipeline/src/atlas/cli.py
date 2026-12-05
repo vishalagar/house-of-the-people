@@ -67,13 +67,14 @@ def extract(
         help="Convert legacy-font Hindi with indic2unicode (GPLv3, see docs/README.md)")] = False,
 ):
     """Text layer per page with a route and quality score -> data/interim/pages."""
+    from atlas.extract.legacy_hindi import ConverterMissing
     from atlas.extract.stage import LowDiskError, run_extract
     from atlas.paths import INTERIM, RAW
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     try:
         routes = run_extract(RAW, INTERIM, set(lok_sabha), min_free_gb, convert_legacy_hindi)
-    except LowDiskError as exc:
+    except (LowDiskError, ConverterMissing) as exc:
         raise typer.Exit(f"extract stopped: {exc}") from exc
     typer.echo(f"pages per route: {routes}")
 

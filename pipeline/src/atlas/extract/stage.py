@@ -12,7 +12,7 @@ from typing import Any
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from atlas.extract.legacy_hindi import load_converter
+from atlas.extract.legacy_hindi import ExternalConverter
 from atlas.extract.pages import page_rows
 
 log = logging.getLogger(__name__)
@@ -61,8 +61,19 @@ def run_extract(
     out_dir = interim / "pages"
     out_dir.mkdir(parents=True, exist_ok=True)
     groups: dict[tuple[int, str], list[dict[str, Any]]] = defaultdict(list)
-    convert = load_converter(raw.parent / "vendor") if convert_legacy else None
+    convert = ExternalConverter(raw.parent / "vendor") if convert_legacy else None
     log.info("legacy Hindi converter: %s", "on" if convert else "off (pages stay legacy_font)")
+    try:
+        _extract_files(raw, lok_sabhas, min_free_gb, convert, groups, interim)
+    finally:
+        if convert is not None:
+            convert.close()
+    _write_groups(groups, out_dir)
+    return _route_counts(groups)
+
+
+def _extract_files(raw: Path, lok_sabhas: set[int], min_free_gb: float, convert: Any,
+                   groups: dict[tuple[int, str], list[dict[str, Any]]], interim: Path) -> None:
     for row in manifest_files(raw, lok_sabhas):
         check_disk(interim, min_free_gb)
         meta = file_meta(row)
@@ -73,9 +84,16 @@ def run_extract(
             continue
         groups[(meta["lok_sabha"], meta["collection"])].extend(pages)
         log.info("%s %s: %d pages", meta["sitting_id"], meta["file_name"], len(pages))
-    routes: dict[str, int] = defaultdict(int)
+
+
+def _write_groups(groups: dict[tuple[int, str], list[dict[str, Any]]], out_dir: Path) -> None:
     for (ls, collection), rows in groups.items():
         pq.write_table(pa.Table.from_pylist(rows), out_dir / f"ls{ls}_{collection}.parquet")
+
+
+def _route_counts(groups: dict[tuple[int, str], list[dict[str, Any]]]) -> dict[str, int]:
+    routes: dict[str, int] = defaultdict(int)
+    for rows in groups.values():
         for r in rows:
             routes[r["route"]] += 1
     return dict(routes)

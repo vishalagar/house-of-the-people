@@ -91,10 +91,13 @@ def test_legacy_spans_are_converted_and_english_kept():
     assert convert_page([line, [("Times New Roman", "12.00 hrs")]], fake).endswith("12.00 hrs")
 
 
-def test_missing_converter_is_none(tmp_path):
-    from atlas.extract.legacy_hindi import load_converter
+def test_missing_converter_gives_a_clear_error(tmp_path):
+    import pytest
 
-    assert load_converter(tmp_path) is None
+    from atlas.extract.legacy_hindi import ConverterMissing, ExternalConverter
+
+    with pytest.raises(ConverterMissing, match="fetch_indic2unicode"):
+        ExternalConverter(tmp_path)
 
 
 def test_hindi_glyph_repair():
