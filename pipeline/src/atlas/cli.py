@@ -15,30 +15,48 @@ def scrape(
     metadata_only: Annotated[bool, typer.Option(help="List sittings, fetch no PDFs")] = False,
     refresh_listing: Annotated[bool, typer.Option(help="Re-list sittings from the API")] = False,
     min_free_gb: Annotated[float, typer.Option(help="Stop when the disk has less free")] = 5.0,
+    sample: Annotated[
+        int | None, typer.Option(help="About N sittings, spread across sessions and dates")
+    ] = None,
+    hindi_match: Annotated[
+        int, typer.Option(help="Also fetch Hindi items for N of the chosen sittings")
+    ] = 0,
 ):
     """Fetch debate PDFs and metadata, 1 request/second, into data/raw with a manifest."""
     from atlas.paths import RAW
-    from atlas.scrape.crawl import crawl
+    from atlas.scrape.crawl import crawl, crawl_matching
     from atlas.scrape.eparlib import COLLECTIONS
     from atlas.scrape.polite import PoliteClient
+    from atlas.scrape.sampling import evenly
 
     if collection not in COLLECTIONS:
         raise typer.BadParameter(f"collection must be one of {sorted(COLLECTIONS)}")
+    if sample is not None and sample < 1:
+        raise typer.BadParameter("--sample must be at least 1")
     if any(n < 1 or n > 18 for n in lok_sabha):
         raise typer.BadParameter("Lok Sabha numbers run from 1 to 18")
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     client = PoliteClient()
     try:
         for n in lok_sabha:
-            stats = crawl(
-                client, RAW, n, collection, limit, metadata_only, refresh_listing, min_free_gb
+            stats, chosen = crawl(
+                client, RAW, n, collection, limit, metadata_only, refresh_listing, min_free_gb,
+                sample,
             )
-            typer.echo(
-                f"LS{n}: {stats.sittings} sittings, fetched {stats.fetched} files "
-                f"({stats.bytes / 1e6:.1f} MB), skipped {stats.skipped}, failed {stats.failed}"
-            )
+            _report(f"LS{n} {collection}", stats, len(chosen))
+            if hindi_match and not metadata_only and collection != "hindi":
+                hindi = crawl_matching(client, RAW, n, evenly(chosen, hindi_match), "hindi",
+                                       min_free_gb)
+                _report(f"LS{n} hindi", hindi, hindi.sittings)
     finally:
         client.close()
+
+
+def _report(label: str, stats, chosen: int) -> None:
+    typer.echo(
+        f"{label}: {stats.sittings} sittings listed, {chosen} chosen, fetched {stats.fetched} "
+        f"files ({stats.bytes / 1e6:.1f} MB), skipped {stats.skipped}, failed {stats.failed}"
+    )
 
 
 @app.command()

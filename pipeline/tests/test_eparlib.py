@@ -4,7 +4,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from atlas.scrape.crawl import crawl, done_bitstreams
+from atlas.scrape.crawl import crawl, crawl_matching, done_bitstreams
 from atlas.scrape.eparlib import (
     ParseError,
     SittingItem,
@@ -123,7 +123,7 @@ def test_crawl_writes_manifest_and_resumes(tmp_path: Path):
     handler, hits = _fake_site(b"%PDF-1.4 test")
     client = PoliteClient(client=httpx.Client(transport=httpx.MockTransport(handler)),
                           sleep=lambda s: None)
-    first = crawl(client, tmp_path, 16)
+    first, _ = crawl(client, tmp_path, 16)
     assert (first.sittings, first.fetched, first.failed) == (1, 2, 0)
     rows = [json.loads(x) for x in (tmp_path / "manifest.jsonl").read_text().splitlines()]
     assert {r["http_status"] for r in rows} == {200}
@@ -132,7 +132,7 @@ def test_crawl_writes_manifest_and_resumes(tmp_path: Path):
     assert len(done_bitstreams(tmp_path / "manifest.jsonl")) == 2
 
     before = len(hits)
-    second = crawl(client, tmp_path, 16)
+    second, _ = crawl(client, tmp_path, 16)
     assert (second.fetched, second.skipped) == (0, 2)
     assert len(hits) - before == 1  # listing cached; only the item lookup, no downloads
 
@@ -141,7 +141,7 @@ def test_crawl_stops_when_disk_is_low(tmp_path: Path):
     handler, hits = _fake_site(b"%PDF-1.4 test")
     client = PoliteClient(client=httpx.Client(transport=httpx.MockTransport(handler)),
                           sleep=lambda s: None)
-    stats = crawl(client, tmp_path, 16, min_free_gb=1e9)
+    stats, _ = crawl(client, tmp_path, 16, min_free_gb=1e9)
     assert (stats.sittings, stats.fetched) == (1, 0)
     assert not any("/core/items/" in h for h in hits)
 
@@ -156,3 +156,13 @@ def test_unsafe_dates_are_rejected():
     bs = parse_item_bitstreams(load("item_embed.json"))[0]
     with pytest.raises(ValueError):
         bs.filename(item)
+
+
+def test_crawl_matching_saves_hindi_in_its_own_folder(tmp_path: Path):
+    handler, _ = _fake_site(b"%PDF-1.4 test")
+    client = PoliteClient(client=httpx.Client(transport=httpx.MockTransport(handler)),
+                          sleep=lambda s: None)
+    _, chosen = crawl(client, tmp_path, 16, sample=5, metadata_only=True)
+    hindi = crawl_matching(client, tmp_path, 16, chosen, "hindi")
+    assert hindi.sittings == 1
+    assert len(list((tmp_path / "eparlib" / "ls16" / "hindi").glob("*.pdf"))) == 2

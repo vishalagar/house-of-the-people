@@ -22,6 +22,7 @@ from atlas.scrape.eparlib import (
     search_params,
 )
 from atlas.scrape.polite import PoliteClient
+from atlas.scrape.sampling import match_by_date, stratified_sample
 
 log = logging.getLogger(__name__)
 
@@ -36,8 +37,10 @@ class CrawlStats:
     bytes: int
 
 
-def ls_dir(raw: Path, lok_sabha: int) -> Path:
-    return raw / "eparlib" / f"ls{lok_sabha}"
+def ls_dir(raw: Path, lok_sabha: int, collection: str = "original") -> Path:
+    """data/raw/eparlib/ls{N}/ for the original text, ls{N}/{collection}/ for the others."""
+    base = raw / "eparlib" / f"ls{lok_sabha}"
+    return base if collection == "original" else base / collection
 
 
 def list_items(client: PoliteClient, lok_sabha: int, collection: str) -> list[SittingItem]:
@@ -143,6 +146,48 @@ def fetch_item(
     return fetched, skipped, failed, size
 
 
+def get_listing(
+    client: PoliteClient, raw: Path, lok_sabha: int, collection: str, refresh: bool = False
+) -> list[SittingItem]:
+    """Sittings of one Lok Sabha in a collection, cached in items_<collection>.jsonl."""
+    listing = ls_dir(raw, lok_sabha) / f"items_{collection}.jsonl"
+    if listing.exists() and not refresh:
+        return load_listing(listing)
+    items = list_items(client, lok_sabha, collection)
+    save_listing(listing, items)
+    return items
+
+
+def select(
+    items: list[SittingItem], limit: int | None = None, sample: int | None = None
+) -> list[SittingItem]:
+    """--sample wins over --limit; with neither, every sitting."""
+    if sample:
+        return stratified_sample(items, sample)
+    return items[:limit] if limit else items
+
+
+def download_items(
+    client: PoliteClient, raw: Path, items: list[SittingItem], min_free_gb: float = 5.0
+) -> tuple[int, int, int, int]:
+    """Fetch each item's PDFs; returns (fetched, skipped, failed, bytes)."""
+    manifest = raw / "manifest.jsonl"
+    done = done_bitstreams(manifest)
+    totals = (0, 0, 0, 0)
+    for n, item in enumerate(items, 1):
+        free_gb = shutil.disk_usage(raw).free / 1e9
+        if free_gb < min_free_gb:
+            log.error("stopping: %.1f GB free is below %.1f GB", free_gb, min_free_gb)
+            break
+        out = ls_dir(raw, item.lok_sabha, item.collection)
+        result = fetch_item(client, item, out, manifest, done)
+        totals = tuple(a + b for a, b in zip(totals, result, strict=True))
+        if n % 10 == 0:
+            log.info("LS%d %s: %d/%d sittings, %d files", item.lok_sabha, item.collection, n,
+                     len(items), totals[0])
+    return totals
+
+
 def crawl(
     client: PoliteClient,
     raw: Path,
@@ -152,28 +197,31 @@ def crawl(
     metadata_only: bool = False,
     refresh_listing: bool = False,
     min_free_gb: float = 5.0,
-) -> CrawlStats:
-    out = ls_dir(raw, lok_sabha)
-    listing = out / f"items_{collection}.jsonl"
-    if listing.exists() and not refresh_listing:
-        items = load_listing(listing)
-    else:
-        items = list_items(client, lok_sabha, collection)
-        save_listing(listing, items)
+    sample: int | None = None,
+) -> tuple[CrawlStats, list[SittingItem]]:
+    """Crawl one Lok Sabha. Returns stats and the sittings selected for download."""
+    items = get_listing(client, raw, lok_sabha, collection, refresh_listing)
     log.info("LS%d: %d sittings in %s", lok_sabha, len(items), collection)
+    chosen = select(items, limit, sample)
     if metadata_only:
-        return CrawlStats(lok_sabha, len(items), 0, 0, 0, 0)
-    manifest = raw / "manifest.jsonl"
-    done = done_bitstreams(manifest)
-    totals = [0, 0, 0, 0]
-    for n, item in enumerate(items[:limit] if limit else items, 1):
-        free_gb = shutil.disk_usage(raw).free / 1e9
-        if free_gb < min_free_gb:
-            log.error("LS%d: stopping, %.1f GB free is below %.1f GB", lok_sabha, free_gb,
-                      min_free_gb)
-            break
-        result = fetch_item(client, item, out, manifest, done)
-        totals = [a + b for a, b in zip(totals, result, strict=True)]
-        if n % 25 == 0:
-            log.info("LS%d: %d/%d sittings, %d files", lok_sabha, n, len(items), totals[0])
-    return CrawlStats(lok_sabha, len(items), *totals)
+        return CrawlStats(lok_sabha, len(items), 0, 0, 0, 0), chosen
+    totals = download_items(client, raw, chosen, min_free_gb)
+    return CrawlStats(lok_sabha, len(items), *totals), chosen
+
+
+def crawl_matching(
+    client: PoliteClient,
+    raw: Path,
+    lok_sabha: int,
+    wanted: list[SittingItem],
+    collection: str = "hindi",
+    min_free_gb: float = 5.0,
+) -> CrawlStats:
+    """Fetch the `collection` items (e.g. Hindi) for the same sitting dates as `wanted`."""
+    items = get_listing(client, raw, lok_sabha, collection)
+    matched = match_by_date(wanted, items)
+    missing = {w.date for w in wanted} - {m.date for m in matched}
+    if missing:
+        log.warning("LS%d: no %s item for %s", lok_sabha, collection, sorted(missing))
+    totals = download_items(client, raw, matched, min_free_gb)
+    return CrawlStats(lok_sabha, len(matched), *totals)
