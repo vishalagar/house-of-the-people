@@ -14,7 +14,10 @@ from atlas.segment.speakers import SpeakerTurn, find_turns, normalise_name
 
 USABLE = ("born_digital", "scan_ocr", "legacy_converted")
 _HEADING = re.compile(r"^[ \t]*([A-Z][A-Z0-9 ,'’&()\-–/.:]{8,120}[A-Z0-9)’'.])[ \t]*$", re.MULTILINE)
-_TIME_LINE = re.compile(r"^\s*\d{1,2}\.\d{2}\s*(?:hrs|hours)\.?\s*$", re.IGNORECASE | re.MULTILINE)
+_TIME_LINE = re.compile(
+    r"^\s*(?:(?:पूर्वाह्न|अपराह्न|मध्याह्न|मध्याहन)\s*)?\d{1,2}\.\d{2}\s*(?:hrs|hours|बजे)\.?\s*$",
+    re.IGNORECASE | re.MULTILINE,
+)
 
 
 @dataclass(frozen=True)

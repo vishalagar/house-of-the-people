@@ -175,3 +175,15 @@ def test_five_misses_from_the_extract_pilot():
            "problems? “Shri Cc. Subramaniam: Sorry, Sir.")
     assert [t.speaker_raw for t in find_turns(ocr, inline=True)] == [
         "Shri Hari Vishnu) Kamath", "Shri Cc. Subramaniam"]
+
+
+def test_hindi_section_headings():
+    text = ("माननीय अध्यक्ष : प्रश्न संख्या एक।\nप्रश्नों के लिखित उत्तर\n"
+            "श्री क ख : क्या मंत्री यह बताने की कृपा करेंगे\nअपराह्न 12.03 बजे\n"
+            "सभा पटल पर रखे गए पत्र\nश्री ग घ : मैं सभा पटल पर रखता हूं।\n"
+            "मध्याह्न 12.30 बजे\nश्री च छ : अध्यक्ष जी, मेरा निवेदन है।\n")
+    rows, secs = split_sitting([{"page_no": 1, "route": "born_digital", "text": text}], META)
+    assert [r["speaker_raw"] for r in rows] == ["माननीय अध्यक्ष", "श्री च छ"]
+    assert [s["kind"] for s in secs] == ["written_answers", "papers_laid"]
+    scan = [{"page_no": 4, "route": "scan_ocr", "text": "18 1966 लिखित उत्तर श्री क ख : क्या"}]
+    assert [s["kind"] for s in split_sitting(scan, META)[1]] == ["written_answers"]

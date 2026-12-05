@@ -54,10 +54,12 @@ year: 1962 24, 1963 9, 1964 8, 1965 7, 1966 7 (the 20-sitting pilot sits in 1962
 | Set | Sittings | Speeches per sitting (median, range) | Speech / written answers / other |
 |---|---|---|---|
 | LS3 | 55 | 490 (1-1,116) | 76% / 19% / 5% |
-| LS3 Hindi | 10 | 208 (6-307) | 74% / 13% / 13% unattributed |
+| LS3 Hindi | 10 | 175 (6-238) | 57% / 30% / 11% unattributed |
 | LS16 | 73 | 87 (0-461) | 51% / 35% / 7% annexures, 4% papers laid |
-| LS16 Hindi | 10 | 369 (15-704) | 98% (Hindi headings not yet detected) |
+| LS16 Hindi | 10 | 340 (9-660) | 71% / 15% / 10% unattributed, 3% papers laid |
 
 Words in speeches over 1,500 words: 21-33%, now mostly real budget and address debates.
 The Hindi glyph repair ran on 1,104 of 1,305 born-digital LS16 Hindi pages; speeches per
-sitting there rose from 169 to 369 because Hindi member labels now parse.
+sitting there rose from 169 to 340 because Hindi member labels now parse. Hindi section
+headings (प्रश्नों के लिखित उत्तर, सभा पटल पर रखे गए पत्र, "अपराह्न 12.03 बजे" ...) are detected since
+the second run; "unattributed" is text after a time line or heading with no speaker label.

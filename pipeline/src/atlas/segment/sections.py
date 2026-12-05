@@ -8,12 +8,14 @@ from dataclasses import dataclass
 
 # Headings that open a non-speech section, as a heading line (born-digital) or inline (OCR).
 SECTION_HEADS: tuple[tuple[str, str], ...] = (
-    ("written_answers", r"WRITTEN\s+ANSWERS?\s+TO\s+(?:STARRED\s+|UNSTARRED\s+)?QUESTIONS?"),
-    ("papers_laid", r"PAPERS\s+LAID\s+ON\s+THE\s+TABLE"),
-    ("obituary", r"OBITUARY\s+REFERENCES?"),
+    ("written_answers", (r"WRITTEN\s+ANSWERS?\s+TO\s+(?:STARRED\s+|UNSTARRED\s+)?QUESTIONS?"
+                         r"|प्रश्नों\s+के\s+लिखित\s+उत्तर")),
+    ("papers_laid", r"PAPERS\s+LAID\s+ON\s+THE\s+TABLE|सभा\s+पटल\s+पर\s+रखे\s+ग[एये]\s+पत्[रन]"),
+    ("obituary", r"OBITUARY\s+REFERENCES?|निधन\s+सम्?बन्?ं?धी\s+उल्लेख"),
     ("front_matter", (r"C\s?O\s?N\s?T\s?E\s?N\s?T\s?S|ALPHABETICAL\s+LIST\s+OF\s+MEMBERS"
                       r"|OFFICERS\s+OF\s+(?:THE\s+)?LOK\s+SABHA|COUNCIL\s+OF\s+MINISTERS"
-                      r"|PANEL\s+OF\s+CHAIRPERSONS")),
+                      r"|PANEL\s+OF\s+CHAIRPERSONS|विषय[- ]?सूची|लोक\s+सभा\s+के\s+पदाधिकारी"
+                      r"|सभापति\s+तालिका|मंत्रि-?परिषद")),
     ("annexure", r"ANNEXURE(?:\s*[–-]?\s*[IVX\d]+)?"),
 )
 # Markers after which speeches resume: a time line or a heading that opens House business.
@@ -22,6 +24,9 @@ RESUME = (
     r"|ORAL\s+ANSWERS\s+TO\s+QUESTIONS|MATTERS?\s+UNDER\s+RULE\s+377|STATEMENTS?\s+BY\s+MINISTERS?"
     r"|SUBMISSIONS?\s+BY\s+MEMBERS?|CALLING\s+ATTENTION|ZERO\s+HOUR|DEMANDS\s+FOR\s+GRANTS"
     r"|MOTION\s+OF\s+THANKS|GOVERNMENT\s+BILLS?|PRIVATE\s+MEMBERS"
+    # Hindi: "अपराह्न 12.03 बजे", oral answers, rule 377 matters, members' submissions.
+    r"|(?:पूर्वाह्न|अपराह्न|मध्याह्न|मध्याहन)?\s*\d{1,2}\s?[.:]\s?\d{2}\s*बजे"
+    r"|प्रश्नों\s+के\s+मौखिक\s+उत्तर|नियम\s+377\s+के\s+अधीन\s+मामले|सदस्यों\s+द्वारा\s+निवेदन"
 )
 _KINDS = "|".join(f"(?P<{kind}>{pattern})" for kind, pattern in SECTION_HEADS)
 LINE_HEAD = re.compile(rf"^[ \t]*(?:{_KINDS}|(?P<resume>{RESUME}))[ \t.:]*$",
@@ -29,8 +34,8 @@ LINE_HEAD = re.compile(rf"^[ \t]*(?:{_KINDS}|(?P<resume>{RESUME}))[ \t.:]*$",
 INLINE_HEAD = re.compile(rf"(?<![a-z,;] )(?:{_KINDS}|(?P<resume>{RESUME}))(?![a-z])",
                          re.IGNORECASE)
 # Running heads of scanned 1960s pages say which part of the day a page belongs to.
-PAGE_HEAD_WRITTEN = re.compile(r"Written\s+Answers", re.IGNORECASE)
-PAGE_HEAD_PAPERS = re.compile(r"Papers\s+laid", re.IGNORECASE)
+PAGE_HEAD_WRITTEN = re.compile(r"Written\s+Answers|लिखित\s+उत्तर", re.IGNORECASE)
+PAGE_HEAD_PAPERS = re.compile(r"Papers\s+laid|सभा\s+पटल\s+पर\s+रखे", re.IGNORECASE)
 PAGE_HEAD_CHARS = 90
 
 _TABLE_LINE = re.compile(r"^[\s\d.,:;%()₹/\-–*#|]*$|^.{0,40}(?:\s+[\d.,%()\-]+){2,}\s*$")
