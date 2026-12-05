@@ -92,3 +92,19 @@ def test_tcpd_seat_and_party_for_that_lok_sabha():
     assert got[2].source == "tcpd"  # full name matched to initials + surname
     assert same_party("Congress", "INC") and same_party("AIADMK", "ADMK")
     assert not same_party("CP(M)", "CPI")
+
+
+def test_cabinet_short_names_typos_and_rajya_sabha_names():
+    from atlas.link.cabinet import Post, find_minister, portfolio_matches, rs_display_name
+
+    posts = [Post("MANEKA GANDHI", "Women and Child Development", "CM", "2014-05-27",
+                  "2019-05-30", "Lok Sabha", 16),
+             Post("ANANTH KUMAR", "Chemicals and Fertilizers", "CM", "2014-05-27",
+                  "2018-11-12", "Lok Sabha", 16)]
+    assert find_minister("SHRIMATI MANEKA SANJAY GANDHI", "2017-08-11", posts)[0].name == \
+        "MANEKA GANDHI"
+    assert find_minister("SHRI ANANTHKUMAR", "2018-07-18", posts)[0].name == "ANANTH KUMAR"
+    assert find_minister("SHRI ANANTHKUMAR", "2019-01-01", posts) == []  # left office
+    finance = [Post("X", "Finance", "MoS", "", "", "Lok Sabha", 16)]
+    assert portfolio_matches("THE MINISTER OF STATE IN THE MINISTRY OF FINANACE", finance)
+    assert rs_display_name("Sitharaman Nirmala, Shrimati") == "Nirmala Sitharaman"

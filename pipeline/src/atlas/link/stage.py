@@ -11,8 +11,22 @@ from typing import Any
 
 import pyarrow as pa
 import pyarrow.parquet as pq
+from rapidfuzz import fuzz
 
+from atlas.link.cabinet import (
+    CABINET_FILE,
+    CABINET_YEARS,
+    RS_FILE,
+    Post,
+    RsTerm,
+    find_minister,
+    find_rs_member,
+    load_cabinet,
+    load_rs,
+    portfolio_matches,
+)
 from atlas.link.match import Candidate, Link, candidates, match
+from atlas.link.names import name_key
 from atlas.link.roster import Member, fetch_roster, load_roster, roster_path, save_roster
 from atlas.link.tcpd import CITATION, SeatParty, assign, load_winners, same_party
 from atlas.scrape.polite import PoliteClient
@@ -81,17 +95,46 @@ def link_speech(sp: dict[str, Any], pool: Sequence[Candidate],
     return match(sp["minister_name"] or sp["speaker_raw"], sp["constituency"], pool)
 
 
-def ministers_observed(rows: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
-    """One row per (date, title, minister) seen in speaker labels: ministers by date."""
+def cabinet_check(r: dict[str, Any], posts: Sequence[Post]) -> dict[str, Any]:
+    """Compare one minister label with the TCPD council of ministers on that date."""
+    year = int(r["date"][:4])
+    if not (CABINET_YEARS[0] <= year <= CABINET_YEARS[1]):
+        return {"cabinet_status": "not_covered", "cabinet_name": None, "portfolios": None,
+                "house": None}
+    title = re.sub(r"\s*\([^()]*\)\s*$", "", r["speaker_raw"]).strip()
+    held = find_minister(r["minister_name"], r["date"], posts)
+    if not held:
+        status = "not_in_cabinet_on_date"
+    elif portfolio_matches(title, held):
+        status = "match"
+    else:
+        status = "portfolio_mismatch"
+    return {"cabinet_status": status, "cabinet_name": held[0].name if held else None,
+            "portfolios": "; ".join(sorted({p.portfolio for p in held})) or None,
+            "house": held[0].house if held else None}
+
+
+def link_rs_minister(r: dict[str, Any], check: dict[str, Any], terms: Sequence[RsTerm]
+                     ) -> RsTerm | None:
+    if r["member_id"] is not None or check["house"] != "Rajya Sabha":
+        return None
+    return find_rs_member(check["cabinet_name"], r["date"], terms)
+
+
+def ministers_observed(rows: Sequence[dict[str, Any]],
+                       posts: Sequence[Post] = ()) -> list[dict[str, Any]]:
+    """One row per (date, title, minister) seen in speaker labels, checked against TCPD."""
     seen: dict[tuple[str, str, str], dict[str, Any]] = {}
     for r in rows:
         if r["role"] != "minister" or not r["minister_name"]:
             continue
         title = re.sub(r"\s*\([^()]*\)\s*$", "", r["speaker_raw"]).strip()
         key = (r["date"], title, r["minister_name"])
-        seen.setdefault(key, {"lok_sabha": r["lok_sabha"], "date": r["date"], "title": title,
-                              "minister_name": r["minister_name"], "member_id": r["member_id"],
-                              "speech_id": r["speech_id"]})
+        if key not in seen:
+            seen[key] = {"lok_sabha": r["lok_sabha"], "date": r["date"], "title": title,
+                         "minister_name": r["minister_name"], "member_id": r["member_id"],
+                         "rs_member_id": r.get("rs_member_id"), "speech_id": r["speech_id"],
+                         **(cabinet_check(r, posts) if posts else {})}
     return sorted(seen.values(), key=lambda x: (x["date"], x["title"]))
 
 
@@ -142,8 +185,46 @@ def run_link(raw: Path, interim: Path, lok_sabhas: set[int]) -> dict[str, int]:
         rows.append({**sp, "member_id": link.member_id, "confidence": link.confidence,
                      "method": link.method, "member_name": member.full_name if member else None,
                      "member_party": member.party if member else None})
+    posts, terms = load_tcpd_ministers(raw, lok_sabhas)
+    rows = [with_cabinet_link(r, posts, terms, pools.get(r["lok_sabha"], [])) for r in rows]
     pq.write_table(pa.Table.from_pylist(rows), interim / "speech_links.parquet")
-    pq.write_table(pa.Table.from_pylist(ministers_observed(rows)),
+    pq.write_table(pa.Table.from_pylist(ministers_observed(rows, posts)),
                    interim / "ministers_observed.parquet")
-    linked = sum(r["member_id"] is not None for r in rows)
-    return {"speeches": len(rows), "linked": linked, "unattributed": len(rows) - linked}
+    linked = sum(r["member_id"] is not None or r["rs_member_id"] is not None for r in rows)
+    return {"speeches": len(rows), "linked": linked, "unattributed": len(rows) - linked,
+            "rajya_sabha_minister_speeches": sum(r["rs_member_id"] is not None for r in rows)}
+
+
+def load_tcpd_ministers(raw: Path, lok_sabhas: set[int]) -> tuple[list[Post], list[RsTerm]]:
+    cab, rs = raw / "tcpd" / CABINET_FILE, raw / "tcpd" / RS_FILE
+    if not (cab.exists() and rs.exists()):
+        log.warning("TCPD cabinet or Rajya Sabha file missing; ministers not checked")
+        return [], []
+    return load_cabinet(cab, lok_sabhas), load_rs(rs)
+
+
+def with_cabinet_link(r: dict[str, Any], posts: Sequence[Post], terms: Sequence[RsTerm],
+                      pool: Sequence[Candidate]) -> dict[str, Any]:
+    """For a minister label still unlinked: if the cabinet says Rajya Sabha, link the Rajya
+    Sabha member (rs_member_id); if Lok Sabha, retry among MPs from the cabinet's seat."""
+    out = {**r, "rs_member_id": None}
+    if r["role"] != "minister" or r["member_id"] is not None or not r["minister_name"] or not posts:
+        return out
+    check = cabinet_check(r, posts)
+    if check["house"] == "Rajya Sabha":
+        rs = link_rs_minister(r, check, terms)
+        if rs is not None:
+            return {**out, "rs_member_id": rs.rs_id, "member_name": rs.name,
+                    "member_party": rs.party, "method": "rajya_sabha_minister",
+                    "confidence": 1.0}
+    elif check["house"] == "Lok Sabha":
+        held = find_minister(r["minister_name"], r["date"], posts)
+        seat = name_key(held[0].constituency) if held else ""
+        local = [c for c in pool if seat and fuzz.ratio(name_key(c.member.constituency), seat) >= 85]
+        link = match(r["minister_name"], None, local) if local else None
+        if link and link.member_id is not None:
+            m = next(c.member for c in local if c.member.member_id == link.member_id)
+            return {**out, "member_id": m.member_id, "member_name": m.full_name,
+                    "member_party": m.party, "method": "cabinet_seat",
+                    "confidence": link.confidence}
+    return out

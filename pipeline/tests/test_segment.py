@@ -187,3 +187,9 @@ def test_hindi_section_headings():
     assert [s["kind"] for s in secs] == ["written_answers", "papers_laid"]
     scan = [{"page_no": 4, "route": "scan_ocr", "text": "18 1966 लिखित उत्तर श्री क ख : क्या"}]
     assert [s["kind"] for s in split_sitting(scan, META)[1]] == ["written_answers"]
+
+
+def test_minister_title_with_bracketed_abbreviation():
+    text = ("THE MINISTER OF STATE OF THE MINISTRY OF AYURVEDA, YOGA AND NATUROPATHY, UNANI, "
+            "SIDDHA AND HOMOEOPATHY (AYUSH) (SHRI SHRIPAD YESSO NAIK): Madam, I beg to lay.\n")
+    assert find_turns(text)[0].minister_name == "SHRI SHRIPAD YESSO NAIK"

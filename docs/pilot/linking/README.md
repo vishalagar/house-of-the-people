@@ -10,8 +10,8 @@ Official sansad.in member API (`/api_ls/member?loksabha=N`): LS3 539 members, LS
 (including by-elections). Only id, names, gender, party, state, constituency and terms are
 kept; emails, phones, addresses and dates of birth are dropped before saving
 (`data/raw/rosters/`). sansad.in gives each member's latest party and seat, so the seat and
-party held in that Lok Sabha come from TCPD (below). There is no Rajya Sabha roster yet, so
-ministers from the Rajya Sabha stay unattributed (TCPD's `rs-data-release` could fill this).
+party held in that Lok Sabha come from TCPD (below). Ministers from the Rajya Sabha are
+linked through TCPD's cabinet and Rajya Sabha data (see "Ministers" below).
 
 ## Party and seat in that Lok Sabha: TCPD
 
@@ -59,3 +59,25 @@ Hand check of 2 x 50 random links per Lok Sabha: LS3 98 of 100 right (one wrong 
 match, since fixed; one label that merged two names); LS16 99 of 100 (one merged label).
 Ministers seen in labels: LS3 282 name forms (OCR variants included), 102 not in the LS
 roster; LS16 67 names, 18 not in the roster (Jaitley, Goyal, Naidu, Javadekar...).
+
+## Ministers (TCPD cabinet and Rajya Sabha data)
+
+Sources (non-commercial, cited per TCPD terms): Agrawal, Bhogale, Bose, Kumar, Malik and Mishra
+(2021), "TCPD-ICoM: Indian Council of Ministers Dataset 1.1", and TCPD Rajya Sabha Dataset
+v1.30 (2022), Trivedi Centre for Political Data, Ashoka University. Raw files in
+`data/raw/tcpd/`; the Rajya Sabha file is trimmed to id, name, term dates, party and state
+(addresses, emails, family details dropped).
+
+The cabinet data covers 1990-2021, so it checks LS16 only; LS3 ministers stay as read from
+the labels (`cabinet_status = not_covered`). For LS16 each minister label (date, title, name)
+is checked against who held office that day:
+
+- 233 of 233 distinct label rows agree with the cabinet data once TCPD's short names
+  ("MANEKA GANDHI" for "SHRIMATI MANEKA SANJAY GANDHI"), a label typo ("FINANACE") and a
+  title with a bracketed "(AYUSH)" are handled. No real conflicts found.
+- 15 Rajya Sabha ministers linked (Jaitley, Goyal, Venkaiah Naidu, Javadekar, Sitharaman,
+  Prabhu, Irani, Parrikar ...): 130 speeches, in `rs_member_id`.
+- The cabinet's seat settles ambiguous Lok Sabha ministers ("Ananthkumar": Ananth Kumar,
+  not Anantkumar Hegde): 15 speeches. Two "Dr. Satya Pal Singh" speeches stay unattributed.
+
+LS16 speeches linked: 83.8% (was 82.6%). LS3 unchanged at 82.3%.

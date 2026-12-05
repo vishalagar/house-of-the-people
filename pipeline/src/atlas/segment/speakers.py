@@ -57,7 +57,8 @@ NAME = (
 PAREN = r"\((?P<{g}>[^()\n:]{{2,80}}(?:\n[^()\n:]{{1,60}})?)\)"
 
 _LABEL = (
-    rf"(?P<who>(?:{CHAIR})|(?:{MINISTER})(?:\s*{PAREN.format(g='minister_name')})?"
+    rf"(?P<who>(?:{CHAIR})|(?:{MINISTER})(?:\s*\([A-Z&]{{2,10}}\))?"
+    rf"(?:\s*{PAREN.format(g='minister_name')})?"
     rf"|(?:{HONORIFICS})(?:\s+|(?<=\.)(?=[A-Z])){NAME})"
     rf"\s*(?:{PAREN.format(g='constituency')})?\s*[:：]\s*"
 )
