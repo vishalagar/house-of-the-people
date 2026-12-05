@@ -63,6 +63,8 @@ def _report(label: str, stats, chosen: int) -> None:
 def extract(
     lok_sabha: Annotated[list[int], typer.Option(help="Lok Sabha number, repeatable")] = [3, 16],  # noqa: B006
     min_free_gb: Annotated[float, typer.Option(help="Stop when the disk has less free")] = 3.0,
+    convert_legacy_hindi: Annotated[bool, typer.Option(
+        help="Convert legacy-font Hindi with indic2unicode (GPLv3, see docs/README.md)")] = False,
 ):
     """Text layer per page with a route and quality score -> data/interim/pages."""
     from atlas.extract.stage import LowDiskError, run_extract
@@ -70,7 +72,7 @@ def extract(
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     try:
-        routes = run_extract(RAW, INTERIM, set(lok_sabha), min_free_gb)
+        routes = run_extract(RAW, INTERIM, set(lok_sabha), min_free_gb, convert_legacy_hindi)
     except LowDiskError as exc:
         raise typer.Exit(f"extract stopped: {exc}") from exc
     typer.echo(f"pages per route: {routes}")
@@ -85,8 +87,8 @@ def segment(
     from atlas.segment.stage import run_segment
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    files, speeches = run_segment(INTERIM, set(lok_sabha))
-    typer.echo(f"{files} files, {speeches} speeches")
+    files, speeches, sections = run_segment(INTERIM, set(lok_sabha))
+    typer.echo(f"{files} files, {speeches} speeches, {sections} non-speech sections")
 
 
 if __name__ == "__main__":

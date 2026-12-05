@@ -26,6 +26,16 @@ COMMON_WORDS = frozenset(
     point please told already given number per cent crore lakh rupees
     """.split()  # noqa: SIM905
 )
+# Frequent Hindi words, for the same hit rate on Devanagari text.
+COMMON_HINDI = frozenset(
+    """
+    है के में की और का को से यह कि ने पर भी हैं नहीं लिए इस एक हम हो तो जो कर कहा गया सरकार
+    सदस्य माननीय अध्यक्ष मंत्री प्रश्न सभा लोक देश भारत राज्य किया करने साथ बात आप मैं हमारे
+    इसके उनके द्वारा जी श्री महोदय बहुत तक या अपने अब सकता रहा रही रहे होता होती गई गए दिया
+    दी उत्तर सदन विधेयक प्रस्ताव कार्य योजना
+    """.split()  # noqa: SIM905
+)
+_HINDI_TOKEN = re.compile("\\S*[\\u0900-\\u097F]\\S*")
 _WORD = re.compile(r"[A-Za-z][A-Za-z'’-]*")
 _DEVANAGARI = re.compile("[\u0900-\u097F]")
 _LATIN1_HIGH = re.compile("[\u00C0-\u00FF]")
@@ -43,6 +53,12 @@ def dictionary_hit_rate(text: str) -> float:
     """Share of Latin-script tokens that are common English words (0..1)."""
     words = [w.lower().strip("'’-") for w in _WORD.findall(text)]
     return sum(w in COMMON_WORDS for w in words) / len(words) if words else 0.0
+
+
+def hindi_hit_rate(text: str) -> float:
+    """Share of Devanagari tokens that are common Hindi words (0..1)."""
+    words = [w.strip("।,.;:!?()\"'“”") for w in _HINDI_TOKEN.findall(text)]
+    return sum(w in COMMON_HINDI for w in words) / len(words) if words else 0.0
 
 
 def devanagari_share(text: str) -> float:
@@ -75,10 +91,11 @@ def route_page(stats: PageStats, text: str) -> str:
 def quality_score(text: str, route: str) -> float:
     """Rough 0..1 readability: dictionary hit rate for English, script share for Hindi.
 
-    Clean English parliamentary prose scores about 0.5; noisy OCR falls well below.
+    Clean English parliamentary prose scores about 0.5 and clean Hindi about 0.4; noisy OCR or
+    garbled glyphs fall well below.
     """
     if route in ("empty", "scan_no_text", "legacy_font"):
         return 0.0
     if devanagari_share(text) > 0.5:
-        return round(min(1.0, devanagari_share(text)), 3)
+        return round(hindi_hit_rate(text), 3)
     return round(dictionary_hit_rate(text), 3)

@@ -17,6 +17,9 @@ dependencies = [
 [project.optional-dependencies]
 ml = ["sentence-transformers>=3", "bertopic>=0.16", "fasttext-wheel>=0.9"]
 ocr = ["surya-ocr>=0.6", "pytesseract>=0.3"]
+hindi = [
+    "ply>=3.11",
+]
 
 [project.scripts]
 atlas = "atlas.cli:app"

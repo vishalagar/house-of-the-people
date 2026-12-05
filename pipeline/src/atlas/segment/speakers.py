@@ -30,8 +30,9 @@ CHAIR = (
     r"|माननीय\s+अध्यक्ष|अध्यक्ष\s+महोदय|अध्यक्ष\s+महोदया|उपाध्यक्ष\s+महोदय|सभापति\s+महोदय"
     r"|माननीय\s+सभापति|कुछ\s+माननीय\s+सदस्य"
     # Hindi PDFs often lose conjunct glyphs: "माननीय अPयQ" (अध्यक्ष), "सभापित" (सभापति).
-    r"|माननीय\s+(?:अ|उपा)[^\s:]{1,5}य[^\s:]{0,3}|माननीय\s+सभाप[^\s:]{1,3}"
+    r"|माननीय\s+(?:अ|उपा)[^\s:]{1,5}य[^\s:]{0,3}(?:\s+महोदया?)?|माननीय\s+सभाप[^\s:]{1,3}"
     r"|सभाप[^\s:]{1,3}\s+महोदय|माननीय\s+उपाध्यक्ष"
+    r"|माननीय\s+(?:अ|उपा)[^\s:]{1,5}य[^\s:]{0,3}\s+महोदया?"
 )
 # Ministerial titles: capitalised words plus a few connectors, possibly over line breaks.
 # Case-sensitive on purpose so ordinary prose ("The Minister of X said that ...") stops it.
@@ -45,21 +46,24 @@ MINISTER = (
 _DEVA = "\u0900-\u097F"
 # Up to 7 capitalised tokens. OCR may read an initial's dot as a comma ("S. M, Banerjee")
 # or the initial itself as a digit or symbol ("8. M. Banerjee", "A. §. Saigal"),
-# and a long name may wrap onto one more line ("SHRI ... RAO\nSINGH:").
+# a stray bracket may follow a word ("Hari Vishnu) Kamath"), a bracket can be part of the
+# name before the constituency ("DR. RATNA DE (NAG) (HOOGHLY)"), and a long name may wrap
+# onto one more line ("SHRI ... RAO\nSINGH:").
 NAME = (
-    rf"(?:(?:[A-Z{_DEVA}][\w.'’\-{_DEVA}]*(?:(?<=\b[A-Z]),)?\.?|[0-9©§][.,])[ \t]*){{1,7}}"
+    rf"(?:(?:[A-Z{_DEVA}][\w.'’\-{_DEVA}]*\)?(?:(?<=\b[A-Z]),)?\.?|[0-9©§][.,])[ \t]*){{1,7}}"
     r"(?:\n[ \t]*(?:[A-Z][A-Z.'’\-]*[ \t]*){1,3}(?=[(:：]))?"
+    r"(?:\([^()\n:]{1,20}\)[ \t]*(?=\())?"
 )
 PAREN = r"\((?P<{g}>[^()\n:]{{2,80}}(?:\n[^()\n:]{{1,60}})?)\)"
 
 _LABEL = (
     rf"(?P<who>(?:{CHAIR})|(?:{MINISTER})(?:\s*{PAREN.format(g='minister_name')})?"
-    rf"|(?:{HONORIFICS})\s+{NAME})"
+    rf"|(?:{HONORIFICS})(?:\s+|(?<=\.)(?=[A-Z])){NAME})"
     rf"\s*(?:{PAREN.format(g='constituency')})?\s*[:：]\s*"
 )
 # A leading asterisk (or its private-use glyph) marks translated or laid-on-the-table speeches.
 SPEAKER_LINE = re.compile(rf"^[ \t]*[*\uf02a\u2217]?[ \t]*{_LABEL}", re.MULTILINE)
-SPEAKER_INLINE = re.compile(rf"(?:^|(?<=[\s.?!;”\"\]]))(?<![\w]){_LABEL}")
+SPEAKER_INLINE = re.compile(rf"(?:^|(?<=[\s.?!;”“‘\"\]]))(?<![\w]){_LABEL}")
 
 
 @dataclass(frozen=True)

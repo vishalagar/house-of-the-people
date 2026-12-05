@@ -79,14 +79,26 @@ def main():
     for key, c in sorted(routes(pages).items()):
         print("pages", key, dict(c))
     files = pq.read_table(INTERIM / "segment_files.parquet").to_pylist()
+    sp = pq.read_table(INTERIM / "speeches.parquet",
+                       columns=["lok_sabha", "collection", "role", "language",
+                                "word_count"]).to_pylist()
     for (ls, col) in sorted({(f["lok_sabha"], f["collection"]) for f in files}):
         fs = [f for f in files if (f["lok_sabha"], f["collection"]) == (ls, col)]
-        sp = [f["speeches"] for f in fs]
-        share = sum(f["speech_chars"] for f in fs) / max(1, sum(f["usable_chars"] for f in fs))
-        print(f"LS{ls} {col}: {len(fs)} files, speeches/file median {statistics.median(sp)} "
-              f"(min {min(sp)}, max {max(sp)}, total {sum(sp)}), text in speeches {share:.0%}")
-    sp = pq.read_table(INTERIM / "speeches.parquet",
-                       columns=["lok_sabha", "role", "language"]).to_pylist()
+        per_sitting = defaultdict(int)
+        for f in fs:
+            per_sitting[f["sitting_id"]] = max(per_sitting[f["sitting_id"]], f["speeches"])
+        counts = sorted(per_sitting.values())
+        kinds = Counter()
+        for f in fs:
+            kinds["speech"] += f["speech_chars"]
+            kinds.update({k[6:]: v or 0 for k, v in f.items() if k.startswith("chars_")})
+        total = sum(kinds.values())
+        words = [s["word_count"] for s in sp if (s["lok_sabha"], s["collection"]) == (ls, col)]
+        long_share = sum(w for w in words if w > 1500) / max(1, sum(words))
+        print(f"LS{ls} {col}: {len(counts)} sittings, speeches per sitting median "
+              f"{statistics.median(counts)} (range {counts[0]}-{counts[-1]}), "
+              f"{len(words)} speeches, words in speeches >1500 words {long_share:.0%}")
+        print("   share of text:", {k: f"{v / total:.0%}" for k, v in kinds.most_common()})
     print("roles", Counter((s["lok_sabha"], s["role"]) for s in sp))
     print("language", Counter((s["lok_sabha"], s["language"]) for s in sp))
     n, scores = lexicon_scores(pages)

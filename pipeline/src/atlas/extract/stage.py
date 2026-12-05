@@ -12,6 +12,7 @@ from typing import Any
 import pyarrow as pa
 import pyarrow.parquet as pq
 
+from atlas.extract.legacy_hindi import load_converter
 from atlas.extract.pages import page_rows
 
 log = logging.getLogger(__name__)
@@ -53,18 +54,21 @@ def check_disk(path: Path, min_free_gb: float) -> None:
 
 
 def run_extract(
-    raw: Path, interim: Path, lok_sabhas: set[int], min_free_gb: float = 3.0
+    raw: Path, interim: Path, lok_sabhas: set[int], min_free_gb: float = 3.0,
+    convert_legacy: bool = False,
 ) -> dict[str, int]:
     """Write pages/ls{N}_{collection}.parquet; returns pages per route."""
     out_dir = interim / "pages"
     out_dir.mkdir(parents=True, exist_ok=True)
     groups: dict[tuple[int, str], list[dict[str, Any]]] = defaultdict(list)
+    convert = load_converter(raw.parent / "vendor") if convert_legacy else None
+    log.info("legacy Hindi converter: %s", "on" if convert else "off (pages stay legacy_font)")
     for row in manifest_files(raw, lok_sabhas):
         check_disk(interim, min_free_gb)
         meta = file_meta(row)
         try:
-            pages = page_rows(Path(row["path"]), meta)
-        except Exception as exc:  # noqa: BLE001 - a broken PDF must not stop the stage
+            pages = page_rows(Path(row["path"]), meta, convert)
+        except Exception as exc:  # noqa: BLE001
             log.error("cannot read %s: %s", row["path"], exc)
             continue
         groups[(meta["lok_sabha"], meta["collection"])].extend(pages)

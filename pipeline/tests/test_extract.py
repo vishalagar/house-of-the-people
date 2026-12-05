@@ -77,3 +77,34 @@ def test_time_markers_and_adjournments():
     assert time_markers(text) == ["12:37", "13:05"]
     assert adjournments(text) == ["The Lok Sabha then adjourned for Lunch."]
     assert time_markers("1 बजे") == []
+
+
+def test_legacy_spans_are_converted_and_english_kept():
+    from atlas.extract.legacy_hindi import convert_line, convert_page
+
+    def fake(text: str) -> str:
+        return text.replace("àÉä®ÉÒ", "मेरी").replace("ºÉ®BÉEÉ®", "सरकार")
+
+    line = [("FPYXFU+Times New Roman", "Hon. Speaker: "), ("FPLIJK+Aryan2 Normal", "àÉä®ÉÒ "),
+            ("FPBLKU+Aryan2 Bold", "ºÉ®BÉEÉ®")]
+    assert convert_line(line, fake) == "Hon. Speaker: मेरी सरकार"
+    assert convert_page([line, [("Times New Roman", "12.00 hrs")]], fake).endswith("12.00 hrs")
+
+
+def test_missing_converter_is_none(tmp_path):
+    from atlas.extract.legacy_hindi import load_converter
+
+    assert load_converter(tmp_path) is None
+
+
+def test_hindi_glyph_repair():
+    from atlas.extract.hindi_repair import garble_rate, repair
+    from atlas.extract.route import hindi_hit_rate
+
+    garbled = "®ी हòकुम िसंह : ÿĳŌ के िलिखत उ°र लोक सभा पूवाªĹ µयारह बजे म§ राÕůीय"
+    fixed = repair(garbled)
+    assert fixed == ("श्री हुकुम सिंह : प्रश्नों के लिखित उत्तर लोक सभा पूर्वाह्न ग्यारह बजे "
+                     "मैं राष्ट्रीय")
+    assert garble_rate(garbled) > 0.5 and garble_rate(fixed) == 0.0
+    assert hindi_hit_rate(fixed) > hindi_hit_rate(garbled)
+    assert repair("English stays é ® café") == "English stays é ® café"

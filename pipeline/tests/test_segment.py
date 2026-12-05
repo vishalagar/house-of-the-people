@@ -1,5 +1,5 @@
 from atlas.segment.speakers import find_turns
-from atlas.segment.speeches import split_speeches
+from atlas.segment.speeches import coverage, split_sitting
 
 LS16 = """12.37 hrs
 STATEMENTS RE: MACRO-ECONOMY FRAMEWORK
@@ -39,28 +39,72 @@ def test_prose_with_colon_is_not_a_label():
     assert find_turns("Dr. Shyama Prasad Mukherjee had said, the greatest strength: India") == []
 
 
-def test_split_speeches_rows_and_coverage():
+def test_split_sitting_rows_and_front_matter():
     pages = [
         {"page_no": 1, "route": "born_digital", "text": LS16[:180]},
         {"page_no": 2, "route": "born_digital", "text": LS16[180:]},
         {"page_no": 3, "route": "legacy_font", "text": "àÉä®ÉÒ ºÉ®BÉEÉ®"},
     ]
-    rows, covered, usable = split_speeches(pages, META)
+    rows, secs = split_sitting(pages, META)
     assert len(rows) == 5
     assert rows[0]["speech_id"] == "LS16-2014-07-10-e1dd1e83-0001"
     assert rows[0]["debate_title"] == "STATEMENTS RE: MACRO-ECONOMY FRAMEWORK"
     assert rows[1]["text"].startswith("Madam, I beg to lay on the Table")
     assert rows[1]["speaker_norm"] == "arun jaitley"
     assert (rows[1]["page_start"], rows[2]["page_end"]) == (1, 2)
-    assert 0.8 < covered / usable <= 1.0
+    assert [s["kind"] for s in secs] == ["unattributed"]  # heading after a time line, no label
 
 
-def test_split_speeches_on_ocr_scan():
-    rows, covered, usable = split_speeches(
-        [{"page_no": 7, "route": "scan_ocr", "text": LS3_OCR}], META)
+def test_split_sitting_on_ocr_scan():
+    rows, secs = split_sitting([{"page_no": 7, "route": "scan_ocr", "text": LS3_OCR}], META)
     assert [r["role"] for r in rows] == ["member", "chair", "member", "minister"]
     assert rows[0]["debate_title"] is None and rows[0]["language"] == "en"
-    assert covered < usable  # "Oral Answers" heading sits outside any speech
+    assert coverage(rows, secs)["speech"] > 0
+
+
+WITH_SECTIONS = """HON. SPEAKER: Papers to be laid.
+PAPERS LAID ON THE TABLE
+THE MINISTER OF FINANCE (SHRI ARUN JAITLEY): I beg to lay on the Table a copy of the Report.
+[Placed in Library, See No. LT 1/16/14]
+12.05 hrs
+SHRI X Y (Patna): Sir, the figures are:
+State 2014 2015
+Bihar 10 12
+Assam 11 13
+Kerala 12 14
+That is all, Sir.
+WRITTEN ANSWERS TO QUESTIONS
+SHRI A B: Will the Minister of RAILWAYS be pleased to state:
+THE MINISTER OF RAILWAYS (SHRI Z): (a) Yes.
+OBITUARY REFERENCES
+HON. SPEAKER: Hon. Members, I have to inform the House of the sad demise.
+"""
+
+
+def test_sections_are_split_out_of_speeches():
+    rows, secs = split_sitting([{"page_no": 1, "route": "born_digital", "text": WITH_SECTIONS}],
+                               META)
+    assert [r["speaker_raw"] for r in rows] == ["HON. SPEAKER", "SHRI X Y"]
+    assert rows[1]["text"] == "Sir, the figures are: That is all, Sir."
+    kinds = [s["kind"] for s in secs]
+    assert kinds == ["papers_laid", "table", "written_answers", "obituary"]
+    assert "Will the Minister of RAILWAYS" in secs[2]["text"]
+    chars = coverage(rows, secs)
+    assert chars["speech"] < sum(chars.values())
+
+
+def test_scanned_written_answers_by_page_head():
+    pages = [
+        {"page_no": 1, "route": "scan_ocr", "text": "387 Oral Answers Shri Tyagi: May I know?"},
+        {"page_no": 2, "route": "scan_ocr",
+         "text": "461 Written Answers VAISAKHA 8 102. Shrimati Maimoona Sultan: Will the "
+                 "Minister of Education be pleased to state"},
+        {"page_no": 3, "route": "scan_ocr", "text": "462 Oral Answers Mr. Speaker: Next."},
+    ]
+    rows, secs = split_sitting(pages, META)
+    assert [r["speaker_raw"] for r in rows] == ["Shri Tyagi", "Mr. Speaker"]
+    assert [s["kind"] for s in secs if s["kind"] == "written_answers"] == ["written_answers"]
+    assert "Maimoona" in next(s["text"] for s in secs if s["kind"] == "written_answers")
 
 
 def test_labels_the_first_pilot_missed():
@@ -117,3 +161,17 @@ def test_squeezed_chair_and_garbled_shrimati():
     turns = find_turns("HON.DEPUTY SPEAKER : You should speak.\nश्रीमिी जयश्रीबेन पटेल : जी\n")
     assert [(t.speaker_raw, t.role) for t in turns] == [
         ("HON.DEPUTY SPEAKER", "chair"), ("श्रीमिी जयश्रीबेन पटेल", "member")]
+
+
+def test_five_misses_from_the_extract_pilot():
+    born = ("DR. RATNA DE (NAG) (HOOGHLY): Madam.\nDR.K. KAMARAJ: Sir.\n"
+            "माननीय अÅय± महोदया : जी\nSHRI X (Patna): Yes.\n")
+    turns = find_turns(born)
+    assert [(t.speaker_raw, t.constituency) for t in turns] == [
+        ("DR. RATNA DE (NAG)", "HOOGHLY"), ("DR.K. KAMARAJ", None),
+        ("माननीय अÅय± महोदया", None), ("SHRI X", "Patna")]
+    assert turns[2].role == "chair"
+    ocr = ("next question. Shri Hari Vishnu) Kamath: One hour. "
+           "problems? “Shri Cc. Subramaniam: Sorry, Sir.")
+    assert [t.speaker_raw for t in find_turns(ocr, inline=True)] == [
+        "Shri Hari Vishnu) Kamath", "Shri Cc. Subramaniam"]
