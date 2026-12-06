@@ -12,7 +12,15 @@ import subprocess
 import sys
 import time
 
-subprocess.run([sys.executable, "-m", "pip", "install", "-q", "surya-ocr", "pypdfium2"], check=True)
+# Local runs (OCR_IN/OCR_OUT set, e.g. on a Mac GPU) bring their own environment.
+IN_DIR = os.environ.get("OCR_IN", "/kaggle/input")
+OUT_DIR = os.environ.get("OCR_OUT", "/kaggle/working")
+if "OCR_IN" not in os.environ:
+    subprocess.run(
+        [sys.executable, "-m", "pip", "install", "-q", "surya-ocr==0.17.1",
+         "transformers>=4.56.1,<5", "pypdfium2"],
+        check=True,
+    )
 
 import pypdfium2 as pdfium
 
@@ -21,7 +29,7 @@ BATCH = 16
 
 
 def load_predictors():
-    """Surya's API moved between versions; support the current and the previous one."""
+    """Pinned to surya-ocr 0.17.1 (0.18+ is a VLM needing vLLM); older API kept as a fallback."""
     from surya.detection import DetectionPredictor
     from surya.recognition import RecognitionPredictor
 
@@ -51,19 +59,19 @@ def ordered_text(result, width: float) -> str:
 
 def main() -> None:
     rec, det, new_api = load_predictors()
-    pdfs = sorted(glob.glob("/kaggle/input/**/*.pdf", recursive=True))
+    pdfs = sorted(glob.glob(f"{IN_DIR}/**/*.pdf", recursive=True))
     timing = {"pdfs": len(pdfs), "pages": 0, "started": time.time()}
     for path in pdfs:
         stem = os.path.splitext(os.path.basename(path))[0]
         doc = pdfium.PdfDocument(path)
-        with open(f"/kaggle/working/{stem}.jsonl", "w", encoding="utf-8") as out:
+        with open(f"{OUT_DIR}/{stem}.jsonl", "w", encoding="utf-8") as out:
             ocr_pdf(doc, out, rec, det, new_api)
         timing["pages"] += len(doc)
         print(
             f"{stem}: {len(doc)} pages, {time.time() - timing['started']:.0f}s so far", flush=True
         )
     timing["seconds"] = round(time.time() - timing["started"], 1)
-    with open("/kaggle/working/timing.json", "w") as fh:
+    with open(f"{OUT_DIR}/timing.json", "w") as fh:
         json.dump(timing, fh)
     print(timing, flush=True)
 
