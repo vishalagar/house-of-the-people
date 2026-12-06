@@ -111,3 +111,15 @@ def test_hindi_glyph_repair():
     assert garble_rate(garbled) > 0.5 and garble_rate(fixed) == 0.0
     assert hindi_hit_rate(fixed) > hindi_hit_rate(garbled)
     assert repair("English stays é ® café") == "English stays é ® café"
+
+
+def test_reocr_text_replaces_the_old_ocr_layer(tmp_path):
+    import json
+
+    from atlas.extract.stage import load_reocr
+
+    d = tmp_path / "reocr" / "ls3"
+    d.mkdir(parents=True)
+    (d / "abc.jsonl").write_text(json.dumps({"page_no": 2, "text": "Mr. Speaker: Order."}) + "\n")
+    assert load_reocr(tmp_path, "abc") == {2: "Mr. Speaker: Order."}
+    assert load_reocr(tmp_path, "missing") is None

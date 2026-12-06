@@ -12,7 +12,7 @@ from atlas.extract.route import devanagari_share
 from atlas.segment.sections import heading_boundaries, page_boundaries, table_spans
 from atlas.segment.speakers import SpeakerTurn, find_turns, normalise_name
 
-USABLE = ("born_digital", "scan_ocr", "legacy_converted")
+USABLE = ("born_digital", "scan_ocr", "scan_reocr", "legacy_converted")
 _HEADING = re.compile(r"^[ \t]*([A-Z][A-Z0-9 ,'’&()\-–/.:]{8,120}[A-Z0-9)’'.])[ \t]*$", re.MULTILINE)
 _TIME_LINE = re.compile(
     r"^\s*(?:(?:पूर्वाह्न|अपराह्न|मध्याह्न|मध्याहन)\s*)?\d{1,2}\.\d{2}\s*(?:hrs|hours|बजे)\.?\s*$",
@@ -37,7 +37,7 @@ def join_pages(pages: Sequence[dict[str, Any]]) -> SittingText:
         numbers.append(page["page_no"])
         parts.append(page["text"])
         pos += len(page["text"]) + 1
-    inline = sum(p["route"] == "scan_ocr" for p in usable) > len(usable) / 2
+    inline = sum(p["route"] in ("scan_ocr", "scan_reocr") for p in usable) > len(usable) / 2
     return SittingText("\n".join(parts), tuple(starts), tuple(numbers), inline)
 
 

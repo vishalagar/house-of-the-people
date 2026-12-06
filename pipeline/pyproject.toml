@@ -24,6 +24,10 @@ topics = [
     "bertopic>=0.16",
     "sentence-transformers>=3",
 ]
+kaggle = [
+    "kaggle>=1.8",
+    "six>=1.17.0",
+]
 
 [project.scripts]
 atlas = "atlas.cli:app"

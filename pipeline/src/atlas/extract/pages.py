@@ -81,7 +81,8 @@ def read_pdf(path: Path) -> list[RawPage]:
 
 
 def page_rows(
-    path: Path, meta: dict[str, Any], convert: Converter | None = None
+    path: Path, meta: dict[str, Any], convert: Converter | None = None,
+    reocr: dict[int, str] | None = None,
 ) -> list[dict[str, Any]]:
     """One row per page. `meta` carries sitting/file ids from the manifest. With `convert`,
     legacy-font pages are converted to Unicode and routed as `legacy_converted`."""
@@ -99,6 +100,9 @@ def page_rows(
             text = tidy_lines(dehyphenate(strip_edges(page.text, heads)))
             repaired = garble_rate(text) > GARBLE_THRESHOLD
             text = repair(text) if repaired else text
+        elif route == "scan_ocr" and reocr and page.number in reocr:
+            route = "scan_reocr"  # Surya re-OCR on Kaggle replaces the old OCR layer
+            text = flatten_ocr(nfc(reocr[page.number]))
         elif route == "scan_ocr":
             text = flatten_ocr(page.text)
         else:

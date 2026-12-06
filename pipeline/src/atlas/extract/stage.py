@@ -47,6 +47,14 @@ def file_meta(row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def load_reocr(raw: Path, file_id: str) -> dict[int, str] | None:
+    """Re-OCR text per page from data/raw/reocr/ls*/<file_id>.jsonl, if a run produced it."""
+    for path in raw.glob(f"reocr/ls*/{file_id}.jsonl"):
+        rows = [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+        return {int(r["page_no"]): r["text"] for r in rows}
+    return None
+
+
 def check_disk(path: Path, min_free_gb: float) -> None:
     free = shutil.disk_usage(path).free / 1e9
     if free < min_free_gb:
@@ -78,7 +86,7 @@ def _extract_files(raw: Path, lok_sabhas: set[int], min_free_gb: float, convert:
         check_disk(interim, min_free_gb)
         meta = file_meta(row)
         try:
-            pages = page_rows(Path(row["path"]), meta, convert)
+            pages = page_rows(Path(row["path"]), meta, convert, load_reocr(raw, meta["file_id"]))
         except Exception as exc:  # noqa: BLE001
             log.error("cannot read %s: %s", row["path"], exc)
             continue
