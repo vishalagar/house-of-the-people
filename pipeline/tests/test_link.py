@@ -108,3 +108,33 @@ def test_cabinet_short_names_typos_and_rajya_sabha_names():
     finance = [Post("X", "Finance", "MoS", "", "", "Lok Sabha", 16)]
     assert portfolio_matches("THE MINISTER OF STATE IN THE MINISTRY OF FINANACE", finance)
     assert rs_display_name("Sitharaman Nirmala, Shrimati") == "Nirmala Sitharaman"
+
+
+def test_rajya_sabha_member_by_name_and_term():
+    from atlas.link.cabinet import RsTerm, find_rs_member_scored
+
+    terms = [RsTerm("RS1", "Jaisukhlal Hathi", "1962-04-03", "1968-04-02", "INC", "Gujarat"),
+             RsTerm("RS2", "Lakshmi N. Menon", "1960-04-03", "1966-04-02", "INC", "Kerala"),
+             RsTerm("RS3", "Ram Hathi", "1970-04-03", "1976-04-02", "INC", "Bihar")]
+    found = find_rs_member_scored("Shri Hathi", "1963-05-01", terms)
+    assert found and found[0].rs_id == "RS1" and found[1] >= 0.85
+    assert find_rs_member_scored("Shrimati Lakshmi Menon", "1963-05-01", terms)[0].rs_id == "RS2"
+    assert find_rs_member_scored("Shrimati Lakshmi Menon", "1967-05-01", terms) is None
+
+
+def test_subset_rule_rejects_noise():
+    pool = candidates([member(1, "D.P.", "Karmarkar"), member(2, "Faridul Haq", "Ansari"),
+                       member(3, "Narla", "Venkateswara Rao"),
+                       member(4, "Rajeshwar Prasad Narain", "Sinha")])
+    for label in ("Shri 5. K. Dey", "Shri है, K. Malviya", "Shri L. N. 23 Oral Answers Mishra",
+                  "Shri Suvtya Narayan Sinha"):
+        assert match(label, None, pool).member_id is None, label
+
+
+def test_word_rule_rejects_lookalike_surnames():
+    pool = candidates([member(1, "Bhagwat Narain", "Bhargava"), member(2, "A.T. (Nana)", "Patil"),
+                       member(3, "Sougata", "Ray"), member(4, "Kishen", "Pattanayak")])
+    assert match("Shri Bhagavati", None, pool).member_id is None
+    assert match("श्री नाना पटोले", None, pool).member_id is None
+    assert match("PROF. SAUGATA ROY", None, pool).member_id == 3
+    assert match("Shri Kishan Pattnayak", None, pool).member_id == 4

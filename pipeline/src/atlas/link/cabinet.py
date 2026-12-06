@@ -89,9 +89,17 @@ def active(posts: Sequence[Post], day: str) -> list[Post]:
     return [p for p in posts if p.begin <= day and (not p.end or day <= p.end)]
 
 
+_POOLS: dict[tuple[str, ...], list] = {}
+
+
 def _pool(names: Sequence[str]):
-    return candidates([Member(i, 0, "", " ".join(n.split()[:-1]), n.split()[-1] if n else "",
-                              n, "", "", "", "", "") for i, n in enumerate(names)])
+    """Candidates for a list of names, cached: the same day's names recur for every label."""
+    key = tuple(names)
+    if key not in _POOLS:
+        _POOLS[key] = candidates([
+            Member(i, 0, "", " ".join(n.split()[:-1]), n.split()[-1] if n else "", n, "", "",
+                   "", "", "") for i, n in enumerate(names)])
+    return _POOLS[key]
 
 
 def find_minister(label_name: str, day: str, posts: Sequence[Post]) -> list[Post]:
@@ -121,6 +129,13 @@ def _short_form_of(cabinet_name: str, label_name: str) -> bool:
 
 def find_rs_member(name: str, day: str, terms: Sequence[RsTerm]) -> RsTerm | None:
     """The Rajya Sabha member of that name whose term covers `day`."""
+    found = find_rs_member_scored(name, day, terms)
+    return found[0] if found else None
+
+
+def find_rs_member_scored(name: str, day: str, terms: Sequence[RsTerm]
+                          ) -> tuple[RsTerm, float] | None:
+    """As find_rs_member, with the name-match confidence (always >= MIN_CONFIDENCE)."""
     sitting = [t for t in terms if t.start <= day and (not t.end or day <= t.end)]
     names = sorted({t.name for t in sitting})
     if not names:
@@ -128,7 +143,10 @@ def find_rs_member(name: str, day: str, terms: Sequence[RsTerm]) -> RsTerm | Non
     link = match(name, None, _pool(names))
     if link.member_id is None or link.confidence < MIN_CONFIDENCE:
         return None
-    return next(t for t in sitting if t.name == names[link.member_id])
+    # Without cabinet data to confirm the person, accept only strict or near-exact matches.
+    if link.method not in ("initials", "name_subset") and link.confidence < 0.95:
+        return None
+    return next(t for t in sitting if t.name == names[link.member_id]), link.confidence
 
 
 _STOP = {"of", "the", "and", "in", "minister", "state", "ministry", "department", "for",

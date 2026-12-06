@@ -15,7 +15,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from atlas.link.match import MIN_CONFIDENCE, candidates, match
+from atlas.link.match import MIN_CONFIDENCE, Candidate, candidates, match
 from atlas.link.roster import Member
 
 CITATION = ("Trivedi Centre for Political Data, Ashoka University. Lok Dhaba general election "
@@ -98,11 +98,15 @@ def _as_member(i: int, w: Winner) -> Member:
                   "", w.party, w.state, w.constituency, str(w.lok_sabha))
 
 
-def _find(m: Member, winners: Sequence[Winner]) -> tuple[Winner, float] | None:
+def _pool(winners: Sequence[Winner]) -> list[Candidate]:
+    return candidates([_as_member(i, w) for i, w in enumerate(winners)])
+
+
+def _find(m: Member, winners: Sequence[Winner], pool: Sequence[Candidate]
+          ) -> tuple[Winner, float] | None:
     """The one winner whose name fits the member: full name, then initials + surname."""
     if not winners:
         return None
-    pool = candidates([_as_member(i, w) for i, w in enumerate(winners)])
     first = m.first_name.replace(".", " ").split()
     tries = [m.full_name, f"{' '.join(p[0] for p in first)} {m.last_name}".strip()]
     for name in dict.fromkeys(t for t in tries if t):
@@ -118,11 +122,17 @@ def assign(roster: Sequence[Member], winners: Iterable[Winner]) -> list[SeatPart
     for w in winners:
         by_state[w.state].append(w)
     everyone = [w for ws in by_state.values() for w in ws]
+    everyone_pool = _pool(everyone)  # built once: rebuilding it per member took minutes
+    local_pools: dict[str, tuple[list[Winner], list[Candidate]]] = {}
     out = []
     for m in roster:
         home = state_key(m.state)
-        local = [w for s in (home, *STATE_ALIASES.get(home, ())) for w in by_state.get(s, [])]
-        found = _find(m, local) or _find(m, everyone)  # all-India fallback must be unique
+        if home not in local_pools:
+            local = [w for s in (home, *STATE_ALIASES.get(home, ())) for w in by_state.get(s, [])]
+            local_pools[home] = (local, _pool(local))
+        local, pool = local_pools[home]
+        # all-India fallback must be unique
+        found = _find(m, local, pool) or _find(m, everyone, everyone_pool)
         if found:
             w, confidence = found
             out.append(SeatParty(m.member_id, m.lok_sabha, w.party, w.constituency, w.state,

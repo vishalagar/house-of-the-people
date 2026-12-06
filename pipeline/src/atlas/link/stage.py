@@ -21,6 +21,7 @@ from atlas.link.cabinet import (
     RsTerm,
     find_minister,
     find_rs_member,
+    find_rs_member_scored,
     load_cabinet,
     load_rs,
     portfolio_matches,
@@ -186,7 +187,19 @@ def run_link(raw: Path, interim: Path, lok_sabhas: set[int]) -> dict[str, int]:
                      "method": link.method, "member_name": member.full_name if member else None,
                      "member_party": member.party if member else None})
     posts, terms = load_tcpd_ministers(raw, lok_sabhas)
-    rows = [with_cabinet_link(r, posts, terms, pools.get(r["lok_sabha"], [])) for r in rows]
+    linked_rows, memo = [], {}
+    for r in rows:  # minister labels repeat; check each (label, date) once
+        key = (r["lok_sabha"], r["role"], r["speaker_raw"], r["minister_name"], r["date"],
+               r["member_id"])
+        if r["role"] != "minister":
+            linked_rows.append({**r, "rs_member_id": None})
+            continue
+        if key not in memo:
+            memo[key] = with_cabinet_link(r, posts, terms, pools.get(r["lok_sabha"], []))
+        linked_rows.append({**r, **{k: memo[key][k] for k in (
+            "rs_member_id", "member_id", "member_name", "member_party", "method",
+            "confidence")}})
+    rows = linked_rows
     pq.write_table(pa.Table.from_pylist(rows), interim / "speech_links.parquet")
     pq.write_table(pa.Table.from_pylist(ministers_observed(rows, posts)),
                    interim / "ministers_observed.parquet")
@@ -205,13 +218,22 @@ def load_tcpd_ministers(raw: Path, lok_sabhas: set[int]) -> tuple[list[Post], li
 
 def with_cabinet_link(r: dict[str, Any], posts: Sequence[Post], terms: Sequence[RsTerm],
                       pool: Sequence[Candidate]) -> dict[str, Any]:
-    """For a minister label still unlinked: if the cabinet says Rajya Sabha, link the Rajya
-    Sabha member (rs_member_id); if Lok Sabha, retry among MPs from the cabinet's seat."""
+    """For a minister label still unlinked: before 1990 (no cabinet data) link a Rajya Sabha
+    member of that name whose term covers the date; otherwise, if the cabinet says Rajya
+    Sabha, link that member (rs_member_id); if Lok Sabha, retry among MPs from its seat."""
     out = {**r, "rs_member_id": None}
-    if r["role"] != "minister" or r["member_id"] is not None or not r["minister_name"] or not posts:
+    if r["role"] != "minister" or r["member_id"] is not None or not r["minister_name"]:
         return out
     check = cabinet_check(r, posts)
-    if check["house"] == "Rajya Sabha":
+    if check["cabinet_status"] == "not_covered" and terms:
+        # No cabinet data (before 1990): a Rajya Sabha member of that name sitting that day.
+        found = find_rs_member_scored(r["minister_name"], r["date"], terms)
+        if found is not None:
+            rs, confidence = found
+            return {**out, "rs_member_id": rs.rs_id, "member_name": rs.name,
+                    "member_party": rs.party, "method": "rajya_sabha_by_term",
+                    "confidence": confidence}
+    elif check["house"] == "Rajya Sabha":
         rs = link_rs_minister(r, check, terms)
         if rs is not None:
             return {**out, "rs_member_id": rs.rs_id, "member_name": rs.name,

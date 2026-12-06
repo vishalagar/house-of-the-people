@@ -70,24 +70,31 @@ def _skeleton(word: str) -> str:
 def _word_matches(word: str, names: Sequence[str]) -> bool:
     if len(word) == 1:
         return any(n.startswith(word) for n in names)
-    return any(word[0] == n[:1] and (fuzz.ratio(word, n) >= 85
-                                     or (len(word) >= 3 and _skeleton(word) == _skeleton(n)))
-               for n in names)
+    return any(
+        word[0] == n[:1] and len(n) >= 2 and (
+            fuzz.ratio(word, n) >= 88
+            # vowel-only spelling differences at the same length: "roi"/"rai", "kisan"/"kisen"
+            or (len(word) == len(n) >= 3 and _skeleton(word) == _skeleton(n)))
+        for n in names)
 
 
 def _subset_score(label: str, cand: Candidate) -> float:
     """SUBSET_SCORE when every label word (initials too) matches a word of the member's name,
-    also against adjacent words joined ("ram mohan" ~ "rammohan")."""
+    on its own or joined with the next label word ("ram mohan" ~ "rammohan")."""
     words = label.split()
     names = cand.full.split()
     names = names + ["".join(names[i:i + 2]) for i in range(len(names) - 1)]
     if not words or not names or all(len(w) == 1 for w in words):
         return 0.0
-    joined = ["".join(words[i:i + 2]) for i in range(len(words) - 1)]
-    ok = all(_word_matches(w, names) for w in words)
-    ok = ok or any(_word_matches(j, names) for j in joined) and all(
-        _word_matches(w, names) or any(w in j for j in joined) for w in words)
-    return SUBSET_SCORE if ok else 0.0
+    i = 0
+    while i < len(words):
+        if _word_matches(words[i], names):
+            i += 1
+        elif i + 1 < len(words) and _word_matches(words[i] + words[i + 1], names):
+            i += 2
+        else:
+            return 0.0
+    return SUBSET_SCORE
 
 
 def score(label: str, cand: Candidate, constituency: str | None) -> float:

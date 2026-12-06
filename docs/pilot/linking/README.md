@@ -80,4 +80,14 @@ is checked against who held office that day:
 - The cabinet's seat settles ambiguous Lok Sabha ministers ("Ananthkumar": Ananth Kumar,
   not Anantkumar Hegde): 15 speeches. Two "Dr. Satya Pal Singh" speeches stay unattributed.
 
-LS16 speeches linked: 83.8% (was 82.6%). LS3 unchanged at 82.3%.
+Before 1990 there is no cabinet data, so unlinked LS3 minister labels are matched to a Rajya
+Sabha member of that name whose term covers the date, accepting only initials or
+word-for-word matches (or 95%+ name scores): 16 people, 190 speeches (Hathi, Lakshmi N. Menon,
+L. N. Mishra, Sanjiva Reddy, Chagla, Indira Gandhi, P. C. Sethi ...). 3 of the 190 look
+doubtful, all from OCR-garbled labels ("Shri 8, B. Bhagat" to Bhagwat Narain Bhargava).
+
+Matching was tightened on 6 Dec after these runs exposed lookalike-surname links
+(Bhagavati/Bhagwat, Patole/Patil): a word now needs 88% similarity or a vowel-only
+difference at the same length. Hand check after that: 50 of 50 right in each Lok Sabha.
+
+Speeches linked: LS3 83.6%, LS16 83.3%.
