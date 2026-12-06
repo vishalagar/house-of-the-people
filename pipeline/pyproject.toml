@@ -20,6 +20,10 @@ ocr = ["surya-ocr>=0.6", "pytesseract>=0.3"]
 hindi = [
     "ply>=3.11",
 ]
+topics = [
+    "bertopic>=0.16",
+    "sentence-transformers>=3",
+]
 
 [project.scripts]
 atlas = "atlas.cli:app"

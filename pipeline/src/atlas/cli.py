@@ -122,5 +122,14 @@ def aggregate():
     typer.echo(run_aggregate(INTERIM, DATA / "party_status" / "party_status.csv"))
 
 
+@app.command()
+def topics():
+    """BERTopic on LS16 English speeches (pilot) -> topics.parquet, speech_topics.parquet."""
+    from atlas.enrich.topics import run_topics
+    from atlas.paths import INTERIM
+
+    typer.echo(run_topics(INTERIM))
+
+
 if __name__ == "__main__":
     app()
