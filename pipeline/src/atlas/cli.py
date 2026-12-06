@@ -104,5 +104,23 @@ def link(
     typer.echo(run_link(RAW, INTERIM, set(lok_sabha)))
 
 
+@app.command()
+def enrich():
+    """Party and government/opposition side per speech -> speeches_enriched.parquet."""
+    from atlas.enrich.stage import run_enrich
+    from atlas.paths import DATA, INTERIM
+
+    typer.echo(run_enrich(INTERIM, DATA / "party_status" / "party_status.csv"))
+
+
+@app.command()
+def aggregate():
+    """DuckDB aggregates (party share, gov/opp per sitting, signature words, top MPs)."""
+    from atlas.aggregate.stage import run_aggregate
+    from atlas.paths import DATA, INTERIM
+
+    typer.echo(run_aggregate(INTERIM, DATA / "party_status" / "party_status.csv"))
+
+
 if __name__ == "__main__":
     app()

@@ -1,0 +1,26 @@
+lok_sabha,party,party_name,side,from_date,to_date,status,source,note
+3,INC,Indian National Congress,government,1962-04-16,1967-03-03,confirmed,https://en.wikipedia.org/wiki/3rd_Lok_Sabha,Congress governments of Nehru Shastri Nanda (acting) and Indira Gandhi for the whole term
+3,*,All other parties,opposition,1962-04-16,1967-03-03,confirmed,https://en.wikipedia.org/wiki/3rd_Lok_Sabha,Every party other than INC
+3,IND,Independents,independent,1962-04-16,1967-03-03,confirmed,,Independents and nominated members are not counted on either side
+16,BJP,Bharatiya Janata Party,government,2014-05-26,2019-05-24,confirmed,https://en.wikipedia.org/wiki/National_Democratic_Alliance,Leads the NDA government
+16,SHS,Shiv Sena,government,2014-05-26,2019-05-24,confirmed,https://en.wikipedia.org/wiki/National_Democratic_Alliance,Stayed in the Union government (Anant Geete minister) for the whole term
+16,TDP,Telugu Desam Party,government,2014-05-26,2018-03-15,confirmed,https://www.business-standard.com/article/news-ani/tdp-pulls-out-of-nda-118031600167_1.html,Left the NDA on 2018-03-16; its two ministers resigned on 2018-03-08
+16,TDP,Telugu Desam Party,opposition,2018-03-16,2019-05-24,confirmed,https://www.business-standard.com/article/news-ani/tdp-pulls-out-of-nda-118031600167_1.html,Moved a no-confidence motion after leaving
+16,LJP,Lok Janshakti Party,government,2014-05-26,2019-05-24,confirmed,https://en.wikipedia.org/wiki/National_Democratic_Alliance,
+16,SAD,Shiromani Akali Dal,government,2014-05-26,2019-05-24,confirmed,https://en.wikipedia.org/wiki/National_Democratic_Alliance,Left only in 2020
+16,RLSP,Rashtriya Lok Samta Party (TCPD code BLSP),government,2014-05-26,2018-12-09,confirmed,https://www.pressreader.com/india/hindustan-times-noida/20181211/281500752338037,Upendra Kushwaha quit the NDA and the government on 2018-12-10
+16,RLSP,Rashtriya Lok Samta Party (TCPD code BLSP),opposition,2018-12-10,2019-05-24,confirmed,https://www.pressreader.com/india/hindustan-times-noida/20181211/281500752338037,
+16,JD(U),Janata Dal (United),opposition,2014-05-26,2017-08-18,confirmed,https://www.business-standard.com/article/pti-stories/jd-u-returns-to-nda-after-4-years-walks-out-of-grand-117081900792_1.html,
+16,JD(U),Janata Dal (United),government,2017-08-19,2019-05-24,confirmed,https://www.business-standard.com/article/pti-stories/jd-u-returns-to-nda-after-4-years-walks-out-of-grand-117081900792_1.html,Rejoined the NDA on 2017-08-19
+16,SWP,Swabhimani Paksha,government,2014-05-26,2017-08-30,confirmed,https://www.pressreader.com/india/the-free-press-journal/20170901/281646780280932,Withdrew support at the end of August 2017 (reported 2017-09-01)
+16,SWP,Swabhimani Paksha,opposition,2017-08-31,2019-05-24,confirmed,https://www.pressreader.com/india/the-free-press-journal/20170901/281646780280932,
+16,AD,Apna Dal,government,2014-05-26,2019-05-24,confirmed,https://en.wikipedia.org/wiki/National_Democratic_Alliance,Anupriya Patel minister from 2016
+16,NPP,National People's Party,government,2014-05-26,2019-05-24,needs_review,https://en.wikipedia.org/wiki/National_Democratic_Alliance,NDA member; exact dates not checked
+16,NPF,Naga People's Front,government,2014-05-26,2019-05-24,needs_review,https://en.wikipedia.org/wiki/National_Democratic_Alliance,NDA member; exact dates not checked
+16,NDPP,Nationalist Democratic Progressive Party,government,2018-05-31,2019-05-24,needs_review,https://en.wikipedia.org/wiki/National_Democratic_Alliance,Won Nagaland in the 2018 by-election as an NDA party
+16,SDF,Sikkim Democratic Front,government,2014-05-26,2019-05-24,needs_review,https://en.wikipedia.org/wiki/National_Democratic_Alliance,NDA member; exact dates not checked
+16,AINRC,All India N.R. Congress,government,2014-05-26,2019-05-24,needs_review,https://en.wikipedia.org/wiki/National_Democratic_Alliance,NDA ally in 2014; exit not checked
+16,PMK,Pattali Makkal Katchi,government,2014-05-26,2019-05-24,needs_review,https://www.business-standard.com/article/pti-stories/let-nda-announce-pmk-is-not-in-its-alliance-s-ramadoss-115022200372_1.html,Contested 2014 with the NDA; distanced itself from 2015 but no formal exit date found
+16,JKPDP,Jammu and Kashmir Peoples Democratic Party,opposition,2014-05-26,2019-05-24,needs_review,,BJP's partner in the J&K state government 2015-2018 but not in the Union government
+16,*,All other parties,opposition,2014-05-26,2019-05-24,confirmed,https://en.wikipedia.org/wiki/National_Democratic_Alliance,Includes parties that often voted with the government (AIADMK BJD TRS) but sat outside it
+16,IND,Independents,independent,2014-05-26,2019-05-24,confirmed,,Independents and nominated members are not counted on either side

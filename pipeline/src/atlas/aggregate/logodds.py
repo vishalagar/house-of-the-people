@@ -1,0 +1,59 @@
+"""Weighted log-odds ratio with an informative Dirichlet prior (Monroe, Colaresi and Quinn
+2008, "Fightin' Words"). Pure functions; counts in, z-scores out."""
+
+from __future__ import annotations
+
+import math
+import re
+from collections import Counter
+from collections.abc import Iterable
+
+TOKEN = re.compile(r"[a-z][a-z'-]{2,}")
+# Function words plus House procedure, so the signature words are about substance.
+STOP = frozenset("""
+the and that this with for are was were have has had not but you your they them their there
+which will would shall should could can may might been being from into upon also than then
+what when where who whom whose why how all any each other such only same very more most much
+many some few its our ours ourselves his her hers him she he it we us me my mine itself these
+those about above after again against before below between both down during further here off
+once out over own under until while just now too yet one two three said say says sir madam hon
+honourable member members minister ministers house speaker chairman chairperson deputy shri
+shrimati smt government lok sabha question questions answer reply kindly please know whether
+state statement point order bill clause motion also like well make made going want think
+english hindi translation interruptions interruption
+""".split())  # noqa: SIM905
+
+
+def tokens(text: str) -> list[str]:
+    return [t for t in TOKEN.findall(text.lower()) if t not in STOP]
+
+
+def counts(texts: Iterable[str]) -> Counter[str]:
+    c: Counter[str] = Counter()
+    for t in texts:
+        c.update(tokens(t))
+    return c
+
+
+def log_odds(a: Counter[str], b: Counter[str], prior: Counter[str],
+             prior_size: float = 10_000.0, min_count: int = 10) -> dict[str, float]:
+    """z-score of each word's log-odds in `a` versus `b`, shrunk toward `prior`.
+
+    Positive: characteristic of `a`; negative: of `b`. The prior is the pooled vocabulary
+    scaled to `prior_size` pseudo-counts.
+    """
+    n_a, n_b, n_p = sum(a.values()), sum(b.values()), sum(prior.values())
+    if not (n_a and n_b and n_p):
+        return {}
+    scale = prior_size / n_p
+    a0 = prior_size
+    z = {}
+    for w, pc in prior.items():
+        if a[w] + b[w] < min_count:
+            continue
+        aw = pc * scale
+        la = math.log((a[w] + aw) / (n_a + a0 - a[w] - aw))
+        lb = math.log((b[w] + aw) / (n_b + a0 - b[w] - aw))
+        var = 1 / (a[w] + aw) + 1 / (b[w] + aw)
+        z[w] = (la - lb) / math.sqrt(var)
+    return z

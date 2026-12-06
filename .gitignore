@@ -1,5 +1,6 @@
-data/
+data/*
 !data/.gitkeep
+!data/party_status/
 .venv/
 __pycache__/
 .pytest_cache/
