@@ -71,11 +71,12 @@ Stages: `atlas enrich` (party held at the time, side per sitting date from
 `--extra topics`), `atlas export` (JSON to `web/public/data/pilot/`). Analysis uses the original
 collection, one file per sitting: 32,735 speeches, 125 sittings.
 
-- Words per MP: LS16 BJP 1,365, INC 3,672, BJD 6,138, CPI(M) 8,828; LS3 INC 3,172, CPI 6,075.
-- Government share of party words per sitting (median): LS3 70%, LS16 35%.
+- Words per MP: LS16 BJP 3,604, INC 5,530 (with Hindi); LS3 INC 3,172, CPI 6,075.
+- Government share of party words per sitting (median): LS3 70%, LS16 52% (35% before the
+  legacy-font Hindi was converted; see hindi/).
 - LS16 topics: 36 from 2,865 English speeches (27% outliers). Topic gap: the opposition gave
   10.7 points more of its words to budget and tax, the government 13.0 more to railways.
 - Caveats: LS3 is provisional OCR and 33% of its words have an unverified party; LS16 Hindi in
-  the legacy font is missing, which likely under-counts the government side.
+  the legacy font is now converted (6 Dec), which raised the government side's share.
 
 Pages: `/gov-opposition` and `/mps` in `web/` (screenshots in `screens/`), marked "Pilot sample".

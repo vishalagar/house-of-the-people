@@ -19,10 +19,20 @@ How we use it, to keep this repo's own licence open:
 - Off by default. `atlas extract --convert-legacy-hindi` runs it as a separate process (no
   GPL import into the pipeline), converts legacy-font spans line by line (English spans are
   kept) and routes those pages `legacy_converted`.
-- Owner chose "run locally only" (5 Dec 2026), not vendoring (that would put the pipeline
-  under GPLv3). **Not yet run or measured**: executing the downloaded code still needs an
-  explicit go-ahead on the machine (a permission rule, or running the command below).
-- Run: `nice -n 10 uv run --extra hindi atlas extract --lok-sabha 16 --convert-legacy-hindi`
+- Run on 6 Dec 2026 with the owner's go-ahead: `nice -n 10 uv run --extra hindi atlas extract
+  --lok-sabha 16 --convert-legacy-hindi`.
+
+| The 4,508 Aryan2 pages | Before | After conversion |
+|---|---|---|
+| Devanagari share of letters | 0% | 85% |
+| Common-Hindi-word hit rate | 0.0% | 39.2% (repaired Hindi collection: 40.0%) |
+| Words with stray glyphs | n/a | 0% |
+
+Example: "ªÉÉäMÉÉÒ +ÉÉÉÊniªÉxÉÉlÉ (MÉÉä®JÉ{ÉÖ®):" became "योगी आदित्यनाथ (गोरखपुर): सभापति महोदय, ...".
+
+Effect on LS16 (sample): speeches 11,978 to 20,542; Hindi speech words 0.14M to 1.27M;
+government share of party words in the median sitting 34.7% to 51.7%; BJP words per MP 1,365
+to 3,604; speeches linked 83.3% to 84.2%. Signature words still use English speeches only.
 
 ## 2. LS16 Hindi collection: stray glyphs
 
