@@ -131,5 +131,14 @@ def topics():
     typer.echo(run_topics(INTERIM))
 
 
+@app.command()
+def export():
+    """Static JSON for the site -> web/public/data/pilot/."""
+    from atlas.aggregate.export import run_export
+    from atlas.paths import INTERIM, PUBLISH
+
+    typer.echo(run_export(INTERIM, PUBLISH / "pilot"))
+
+
 if __name__ == "__main__":
     app()

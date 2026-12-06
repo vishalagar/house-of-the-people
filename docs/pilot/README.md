@@ -63,3 +63,19 @@ The Hindi glyph repair ran on 1,104 of 1,305 born-digital LS16 Hindi pages; spee
 sitting there rose from 169 to 340 because Hindi member labels now parse. Hindi section
 headings (प्रश्नों के लिखित उत्तर, सभा पटल पर रखे गए पत्र, "अपराह्न 12.03 बजे" ...) are detected since
 the second run; "unattributed" is text after a time line or heading with no speaker label.
+
+## Aggregates, topics and site pages (6 Dec 2026)
+
+Stages: `atlas enrich` (party held at the time, side per sitting date from
+`data/party_status/party_status.csv`), `atlas aggregate` (DuckDB), `atlas topics` (BERTopic,
+`--extra topics`), `atlas export` (JSON to `web/public/data/pilot/`). Analysis uses the original
+collection, one file per sitting: 32,735 speeches, 125 sittings.
+
+- Words per MP: LS16 BJP 1,365, INC 3,672, BJD 6,138, CPI(M) 8,828; LS3 INC 3,172, CPI 6,075.
+- Government share of party words per sitting (median): LS3 70%, LS16 35%.
+- LS16 topics: 36 from 2,865 English speeches (27% outliers). Topic gap: the opposition gave
+  10.7 points more of its words to budget and tax, the government 13.0 more to railways.
+- Caveats: LS3 is provisional OCR and 33% of its words have an unverified party; LS16 Hindi in
+  the legacy font is missing, which likely under-counts the government side.
+
+Pages: `/gov-opposition` and `/mps` in `web/` (screenshots in `screens/`), marked "Pilot sample".
