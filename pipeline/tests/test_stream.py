@@ -68,3 +68,17 @@ def test_stream_ls_refuses_more_than_two_workers(tmp_path):
     from atlas.scrape.stream import stream_ls
     with pytest.raises(ValueError):
         stream_ls(None, tmp_path, tmp_path, 17, "original", "2000-01-01", None, None, workers=3)
+
+
+def test_stratified_sample_spreads_by_year_and_is_stable():
+    from types import SimpleNamespace
+
+    from atlas.scrape.stream import stratified_sample
+    items = [SimpleNamespace(date=f"{y}-01-{d:02d}", uuid=f"{y}{d}") for y in (2001, 2002) for d in range(1, 21)]
+    items += [SimpleNamespace(date=f"2003-01-{d:02d}", uuid=f"3{d}") for d in range(1, 11)]
+    got = stratified_sample(items, 10, seed="x")
+    years = sorted(i.date[:4] for i in got)
+    assert len(got) == 10
+    assert years.count("2001") == 4 and years.count("2002") == 4 and years.count("2003") == 2
+    assert [i.uuid for i in got] == [i.uuid for i in stratified_sample(items, 10, seed="x")]
+    assert len(stratified_sample(items, 100, seed="x")) == len(items)

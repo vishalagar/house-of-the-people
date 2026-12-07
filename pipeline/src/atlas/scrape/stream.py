@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import random
 import shutil
 import threading
 import time
@@ -166,6 +167,21 @@ def extract_fetched(fetched: list[Fetched], interim: Path, convert: Any) -> Coun
     return stats
 
 
+def stratified_sample(items: list[SittingItem], n: int, seed: str) -> list[SittingItem]:
+    """About n sittings spread over the years in proportion to each year's sittings (fixed seed)."""
+    if n >= len(items):
+        return list(items)
+    by_year: dict[str, list[SittingItem]] = {}
+    for i in sorted(items, key=lambda i: (i.date, i.uuid)):
+        by_year.setdefault(i.date[:4], []).append(i)
+    rng = random.Random(seed)
+    quota = {y: n * len(v) / len(items) for y, v in by_year.items()}
+    take = {y: int(q) for y, q in quota.items()}
+    for y in sorted(quota, key=lambda y: quota[y] - take[y], reverse=True)[: n - sum(take.values())]:
+        take[y] += 1
+    return [i for y, v in by_year.items() for i in rng.sample(v, take[y])]
+
+
 def _run_items(client: PoliteClient, items: list[SittingItem], raw: Path, interim: Path,
                budget: Budget, done: set[str], convert: Any, workers: int,
                total: Counter[str]) -> None:
@@ -194,10 +210,13 @@ def _run_items(client: PoliteClient, items: list[SittingItem], raw: Path, interi
 
 
 def stream_ls(client: PoliteClient, raw: Path, interim: Path, ls: int, collection: str,
-              from_date: str, budget: Budget, convert: Any, workers: int = 2) -> dict[str, Any]:
+              from_date: str, budget: Budget, convert: Any, workers: int = 2,
+              sample: int | None = None) -> dict[str, Any]:
     if not 1 <= workers <= 2:
         raise ValueError("at most 2 parallel downloads (crawl policy)")
     items = [i for i in get_listing(client, raw, ls, collection) if i.date >= from_date]
+    if sample:
+        items = stratified_sample(items, sample, seed=f"{ls}-{collection}")
     items.sort(key=lambda i: i.date, reverse=True)  # newest first
     done = done_files(interim, ls, collection)
     total: Counter[str] = Counter()
