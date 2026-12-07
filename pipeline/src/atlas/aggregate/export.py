@@ -1,4 +1,4 @@
-"""Write the pilot's static JSON for the site: web/public/data/pilot/{gov_opp,mps}.json.
+"""Write the pilot's static JSON for the site: web/public/data/pilot/*.json.
 
 Numbers come only from the aggregate Parquet files and DuckDB queries here. No speech text
 is written: speeches are listed by date, debate title and word count with a link to the
@@ -14,6 +14,8 @@ from typing import Any
 
 import duckdb
 import pyarrow.parquet as pq
+
+from atlas.aggregate import pages
 
 NOTE = ("Pilot sample: 55 sittings of the 3rd Lok Sabha (1962-66) and 73 of the 16th "
         "(2014-19). 3rd Lok Sabha text is provisional OCR. 16th Lok Sabha Hindi set in a "
@@ -132,7 +134,15 @@ def mps(interim: Path) -> dict[str, Any]:
 def run_export(interim: Path, out_dir: Path) -> dict[str, int]:
     out_dir.mkdir(parents=True, exist_ok=True)
     sizes = {}
-    for name, data in (("gov_opp", gov_opp(interim)), ("mps", mps(interim))):
+    gov = gov_opp(interim)
+    topics = pages.topics_page(interim, topic_gap(interim))
+    leaders = pages.leaders_page(interim)
+    home = pages.home_page(gov, topics, leaders)
+    files = {"gov_opp": gov, "mps": mps(interim), "topics": topics,
+             "words": pages.words_page(interim), "leaders": leaders, "home": home,
+             "sittings": {"sittings": sittings(interim)}}
+    for name, data in files.items():
+        data = {"note": NOTE, **data}
         path = out_dir / f"{name}.json"
         path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
         sizes[name] = path.stat().st_size

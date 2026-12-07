@@ -1,5 +1,5 @@
-import { redirect } from "next/navigation";
+import HomeView from "./home-view";
 
 export default function Home() {
-  redirect("/gov-opposition");
+  return <HomeView />;
 }

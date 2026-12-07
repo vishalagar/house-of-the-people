@@ -79,4 +79,4 @@ collection, one file per sitting: 32,735 speeches, 125 sittings.
 - Caveats: LS3 is provisional OCR and 33% of its words have an unverified party; LS16 Hindi in
   the legacy font is now converted (6 Dec), which raised the government side's share.
 
-Pages: `/gov-opposition` and `/mps` in `web/` (screenshots in `screens/`), marked "Pilot sample".
+Pages: `/` (four measured findings), `/gov-opposition`, `/topics`, `/words` (word curves per year and side), `/leaders` (ministers by words) and `/mps` in `web/` (screenshots in `screens/`), all marked "Pilot sample".

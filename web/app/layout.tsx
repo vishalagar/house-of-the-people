@@ -18,7 +18,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body>
         <header className="site">
           <div className="wrap mast">
-            <Link className="brand" href="/gov-opposition">Parliament <b>Atlas</b></Link>
+            <Link className="brand" href="/">Parliament <b>Atlas</b></Link>
             <Nav />
           </div>
           <div className="note">
