@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -47,6 +48,7 @@ class PoliteClient:
         self._sleep = sleep
         self._clock = clock
         self._last: float | None = None
+        self._turn = threading.Lock()  # request starts stay min_interval apart across threads
         self._client = client or httpx.Client(
             headers={"User-Agent": USER_AGENT}, timeout=timeout, follow_redirects=True
         )
@@ -55,11 +57,12 @@ class PoliteClient:
         self._client.close()
 
     def _wait_turn(self) -> None:
-        if self._last is not None:
-            gap = self._min_interval - (self._clock() - self._last)
-            if gap > 0:
-                self._sleep(gap)
-        self._last = self._clock()
+        with self._turn:
+            if self._last is not None:
+                gap = self._min_interval - (self._clock() - self._last)
+                if gap > 0:
+                    self._sleep(gap)
+            self._last = self._clock()
 
     def _with_retries(self, action: Callable[[], httpx.Response | Download], url: str):
         for attempt in range(self._max_retries + 1):

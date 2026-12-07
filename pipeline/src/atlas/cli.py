@@ -67,6 +67,7 @@ def stream(
     from_date: Annotated[str, typer.Option(help="Only sittings on or after this date")] = "2000-01-01",
     cap_gb: Annotated[float, typer.Option(help="Stop before data/ grows past this")] = 15.6,
     min_free_gb: Annotated[float, typer.Option(help="Stop before free disk falls below this")] = 2.0,
+    workers: Annotated[int, typer.Option(help="Parallel downloads, 1 or 2")] = 2,
 ):
     """Download, extract and delete each PDF in turn (whole Lok Sabhas within a disk budget)."""
     from atlas.extract.legacy_hindi import ExternalConverter
@@ -82,7 +83,7 @@ def stream(
             convert = ExternalConverter(RAW.parent / "vendor") if coll == "hindi" else None
             try:
                 for ls in lok_sabha:
-                    typer.echo(json.dumps(stream_ls(client, RAW, INTERIM, ls, coll, from_date, budget, convert)))
+                    typer.echo(json.dumps(stream_ls(client, RAW, INTERIM, ls, coll, from_date, budget, convert, workers)))
             finally:
                 if convert is not None:
                     convert.close()

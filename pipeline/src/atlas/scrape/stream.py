@@ -12,8 +12,10 @@ import json
 import logging
 import os
 import shutil
+import threading
 import time
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -106,13 +108,22 @@ def merge_parts(interim: Path, ls: int, collection: str) -> int:
     return len(parts)
 
 
-def process_item(client: PoliteClient, item: SittingItem, raw: Path, interim: Path,
-                 budget: Budget, done: set[str], convert: Any) -> Counter[str]:
-    """Fetch, extract and delete every PDF of one sitting; returns counts for the report."""
+@dataclass(frozen=True)
+class Fetched:
+    row: dict[str, Any]
+    path: Path
+    seconds: float
+
+
+_MANIFEST_LOCK = threading.Lock()
+
+
+def fetch_item(client: PoliteClient, item: SittingItem, raw: Path, budget: Budget,
+               done: set[str]) -> tuple[list[Fetched], Counter[str]]:
+    """Download one sitting's new PDFs (runs in a worker thread); manifest rows written here."""
     stats: Counter[str] = Counter()
+    fetched: list[Fetched] = []
     out = ls_dir(raw, item.lok_sabha, item.collection)
-    parts = parts_dir(interim, item.lok_sabha, item.collection)
-    parts.mkdir(parents=True, exist_ok=True)
     for bs in item_bitstreams(client, item):
         if bs.uuid in done:
             stats["skipped"] += 1
@@ -122,44 +133,78 @@ def process_item(client: PoliteClient, item: SittingItem, raw: Path, interim: Pa
         started = time.monotonic()
         dl = client.download(bs.content_url, path)
         row = manifest_row(item, bs, path, dl)
-        append_manifest(raw / "manifest.jsonl", {**row, "streamed": True})
+        with _MANIFEST_LOCK:
+            append_manifest(raw / "manifest.jsonl", {**row, "streamed": True})
         if dl.status != 200:
             stats["failed"] += 1
             continue
         stats["bytes"] += dl.bytes
-        stats["seconds"] += int(time.monotonic() - started)
+        fetched.append(Fetched(row, path, time.monotonic() - started))
+    return fetched, stats
+
+
+def extract_fetched(fetched: list[Fetched], interim: Path, convert: Any) -> Counter[str]:
+    """Extract each downloaded PDF to a part file, then delete the PDF."""
+    stats: Counter[str] = Counter()
+    for f in fetched:
+        item = f.row["item"]
+        parts = parts_dir(interim, item["lok_sabha"], item["collection"])
+        parts.mkdir(parents=True, exist_ok=True)
+        stats["seconds"] += int(f.seconds)
         try:
-            pages = page_rows(path, file_meta(row), convert, None)
-            pq.write_table(pa.Table.from_pylist(pages), inside(parts, f"{bs.uuid}.parquet"))
+            pages = page_rows(f.path, file_meta(f.row), convert, None)
+            name = f"{f.row['bitstream']['uuid']}.parquet"
+            pq.write_table(pa.Table.from_pylist(pages), inside(parts, name))
             stats["files"] += 1
             stats["pages"] += len(pages)
             stats.update(f"route_{p['route']}" for p in pages)
         except Exception as exc:  # noqa: BLE001 - one bad PDF must not stop the crawl
-            log.error("cannot extract %s: %s", path, exc)
+            log.error("cannot extract %s: %s", f.path, exc)
             stats["extract_failed"] += 1
         finally:
-            path.unlink(missing_ok=True)
+            f.path.unlink(missing_ok=True)
     return stats
 
 
+def _run_items(client: PoliteClient, items: list[SittingItem], raw: Path, interim: Path,
+               budget: Budget, done: set[str], convert: Any, workers: int,
+               total: Counter[str]) -> None:
+    """Up to `workers` sittings download at once; the main thread extracts in date order."""
+    ahead = workers + 1  # sittings queued beyond the one being extracted
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futures = [pool.submit(fetch_item, client, i, raw, budget, done) for i in items[:ahead]]
+        for n, item in enumerate(items, 1):
+            if n - 1 + ahead < len(items):
+                futures.append(pool.submit(fetch_item, client, items[n - 1 + ahead], raw, budget, done))
+            try:
+                fetched, stats = futures[n - 1].result()
+            except BudgetError:
+                for f in futures[n:]:
+                    f.cancel()
+                raise
+            except Exception as exc:  # noqa: BLE001
+                log.error("LS%d %s: %s", item.lok_sabha, item.date, exc)
+                total["failed"] += 1
+                continue
+            total += stats
+            total += extract_fetched(fetched, interim, convert)
+            if n % 10 == 0:
+                log.info("LS%d %s: %d/%d sittings, %s", item.lok_sabha, item.collection, n,
+                         len(items), dict(total))
+
+
 def stream_ls(client: PoliteClient, raw: Path, interim: Path, ls: int, collection: str,
-              from_date: str, budget: Budget, convert: Any) -> dict[str, Any]:
+              from_date: str, budget: Budget, convert: Any, workers: int = 2) -> dict[str, Any]:
+    if not 1 <= workers <= 2:
+        raise ValueError("at most 2 parallel downloads (crawl policy)")
     items = [i for i in get_listing(client, raw, ls, collection) if i.date >= from_date]
     items.sort(key=lambda i: i.date, reverse=True)  # newest first
     done = done_files(interim, ls, collection)
     total: Counter[str] = Counter()
-    for n, item in enumerate(items, 1):
-        try:
-            total += process_item(client, item, raw, interim, budget, done, convert)
-        except BudgetError:
-            merge_parts(interim, ls, collection)
-            raise
-        except Exception as exc:  # noqa: BLE001
-            log.error("LS%d %s: %s", ls, item.date, exc)
-            total["failed"] += 1
-        if n % 10 == 0:
-            log.info("LS%d %s: %d/%d sittings, %s", ls, collection, n, len(items), dict(total))
-    merged = merge_parts(interim, ls, collection)
+    try:
+        _run_items(client, items, raw, interim, budget, done, convert, workers, total)
+    finally:
+        merged = merge_parts(interim, ls, collection)
     report = {"lok_sabha": ls, "collection": collection, "sittings": len(items),
               "merged_files": merged, "finished_at": datetime.now(UTC).isoformat(timespec="seconds"),
               **total}

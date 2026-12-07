@@ -46,3 +46,25 @@ def test_inside_refuses_escape(tmp_path):
     assert inside(tmp_path, "a.parquet") == tmp_path / "a.parquet"
     with pytest.raises(ValueError):
         inside(tmp_path, "../x.parquet")
+
+
+def test_run_items_extracts_every_sitting_in_order(monkeypatch, tmp_path):
+    from collections import Counter
+    from types import SimpleNamespace
+
+    from atlas.scrape import stream
+
+    seen = []
+    monkeypatch.setattr(stream, "fetch_item", lambda c, item, r, b, d: ([item.date], Counter(bytes=1)))
+    monkeypatch.setattr(stream, "extract_fetched", lambda f, i, c: seen.extend(f) or Counter(files=1))
+    items = [SimpleNamespace(date=f"2020-01-0{k}", lok_sabha=17, collection="original") for k in range(1, 8)]
+    total = Counter()
+    stream._run_items(None, items, tmp_path, tmp_path, None, set(), None, 2, total)
+    assert seen == [i.date for i in items]
+    assert total == Counter(bytes=7, files=7)
+
+
+def test_stream_ls_refuses_more_than_two_workers(tmp_path):
+    from atlas.scrape.stream import stream_ls
+    with pytest.raises(ValueError):
+        stream_ls(None, tmp_path, tmp_path, 17, "original", "2000-01-01", None, None, workers=3)
