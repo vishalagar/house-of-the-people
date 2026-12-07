@@ -138,3 +138,24 @@ def test_word_rule_rejects_lookalike_surnames():
     assert match("श्री नाना पटोले", None, pool).member_id is None
     assert match("PROF. SAUGATA ROY", None, pool).member_id == 3
     assert match("Shri Kishan Pattnayak", None, pool).member_id == 4
+
+
+def test_1960s_label_spellings():
+    from atlas.link.names import name_key, name_keys
+
+    assert name_key("Shri 8. M. Banerjee") == "x m banerji"
+    assert name_key("Shri Ss. M. Banerjee") == "s m banerji"
+    assert name_key("श्री स० का० पाटिल") == "s k patil"
+    assert "bade" in name_keys("श्री बड़े") and "bare" in name_keys("श्री बड़े")
+    pool = candidates([member(1, "Satish Mohan", "Banerjee"), member(2, "Ram Chandra", "Bade"),
+                       member(3, "Tridib", "Chaudhuri"), member(4, "Manubhai", "Shah")])
+    assert match("Shri 8. M. Banerjee", None, pool).member_id == 1
+    assert match("श्री बड़े", None, pool).member_id == 2
+    assert match("Shri Tridib Kumar Chaudhuri", None, pool).member_id == 3
+    assert match("Shri Manubhal Shah", None, pool).member_id == 4
+
+
+def test_consonant_skeleton_needs_similar_words():
+    pool = candidates([member(1, "Tara Shankar", "Banerjee"), member(2, "Sougata", "Ray")])
+    assert match("Shri Shinkre", None, pool).member_id is None
+    assert match("PROF. SAUGATA ROY", None, pool).member_id == 2

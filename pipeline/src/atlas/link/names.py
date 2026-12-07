@@ -43,18 +43,27 @@ _INITIALS = {
 }
 
 
-def romanise(text: str) -> str:
-    """Rough Devanagari romanisation with final-schwa deletion ("राम कृपाल" -> "ram kripal")."""
+_ABBREV = ("\u0966", "\u0970")  # "स०" / "स॰": Hindi abbreviation for an initial
+
+
+def romanise(text: str, flap: str = "r") -> str:
+    """Rough Devanagari romanisation with final-schwa deletion ("राम कृपाल" -> "ram kripal").
+
+    `flap` is how ड़ is spelt in English: "r" (Bagri) or "d" (Bade); callers try both.
+    """
     out: list[str] = []
     for word in text.replace(".", ". ").split():
         if word.endswith(".") and word[:-1] in _INITIALS:
             out.append(_INITIALS[word[:-1]])
             continue
+        if word.endswith(_ABBREV) and len(word) > 1:  # "स०" is the initial S
+            out.append(romanise(word[:-1], flap)[:1])
+            continue
         chars, latin = list(unicodedata.normalize("NFC", word)), []
         for i, ch in enumerate(chars):
             nxt = chars[i + 1] if i + 1 < len(chars) else ""
-            if ch in "डढ" and nxt == _NUKTA:  # flapped ड़ ढ़ read as r, rh
-                latin.append("r" if ch == "ड" else "rh")
+            if ch in "डढ" and nxt == _NUKTA:  # flapped ड़ ढ़: r/rh, or d/dh in some spellings
+                latin.append(flap if ch == "ड" else flap + "h")
                 after = chars[i + 2] if i + 2 < len(chars) else ""
                 if after in _CONS or after in _VOWELS or after in (_ANUSVARA, _CANDRA):
                     latin.append("a")
@@ -79,15 +88,20 @@ def romanise(text: str) -> str:
     return " ".join(out)
 
 
-def name_key(raw: str) -> str:
+WILDCARD = "x"  # an initial the OCR read as a digit ("8. M. Banerjee"): matches any letter
+
+
+def name_key(raw: str, flap: str = "r") -> str:
     """Comparable key: romanised, lower case, no honorifics or punctuation, spellings folded."""
     if _DEVA_RE.search(raw):
         s = raw.strip()
         while (stripped := _HINDI_HONORIFIC.sub("", s)) != s:
             s = stripped
-        s = romanise(s)
+        s = romanise(s, flap)
     else:
         s = raw
+    s = re.sub(r"(?<![\w])\d[.,]", f" {WILDCARD}. ", s)  # digit misread for an initial
+    s = re.sub(r"(?i)(?<![\w])([a-z])\1[.,]", r"\1.", s)  # doubled initial "Ss." -> "S."
     s = re.sub(r"[^a-z ]", " ", s.lower().replace(".", ". "))
     s = " ".join(s.split())
     while (stripped := HONORIFIC.sub("", s + " ").strip()) != s:
@@ -95,6 +109,11 @@ def name_key(raw: str) -> str:
     for a, b in _FOLD:
         s = s.replace(a, b)
     return s
+
+
+def name_keys(raw: str) -> list[str]:
+    """Every key worth trying for a label: both spellings of ड़ for Hindi names."""
+    return list(dict.fromkeys(name_key(raw, f) for f in ("r", "d")))
 
 
 def initials_of(key: str) -> tuple[str, str]:

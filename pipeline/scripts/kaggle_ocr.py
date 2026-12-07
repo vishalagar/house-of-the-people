@@ -41,10 +41,11 @@ def kaggle(env: dict, *args: str, check: bool = True) -> str:
     return text
 
 
-def ls3_files(limit: int | None, skip_done: bool) -> list[dict]:
+def ls3_files(limit: int | None, skip_done: bool, collection: str = "original",
+              part: str | None = None) -> list[dict]:
     rows = [json.loads(l) for l in (RAW / "manifest.jsonl").read_text().splitlines()]
     files = {r["bitstream"]["uuid"]: r for r in rows if r["http_status"] == 200
-             and r["item"]["lok_sabha"] == 3 and r["item"]["collection"] == "original"
+             and r["item"]["lok_sabha"] == 3 and r["item"]["collection"] == collection
              and Path(r["path"]).exists()}
     chosen = sorted(files.values(), key=lambda r: r["item"]["date"])
     if skip_done:
@@ -52,6 +53,9 @@ def ls3_files(limit: int | None, skip_done: bool) -> list[dict]:
     if limit:  # spread a small test across the term
         step = max(1, len(chosen) // limit)
         chosen = chosen[::step][:limit]
+    if part:  # "1/2": every second file from the first, so batches share the eras
+        i, n = (int(x) for x in part.split("/"))
+        chosen = chosen[i - 1::n]
     return chosen
 
 
@@ -99,9 +103,13 @@ def main() -> None:
     ap.add_argument("--accelerator", default="NvidiaTeslaT4", help="Kaggle accelerator id")
     ap.add_argument("--resume", action="store_true",
                     help="Kernel already pushed: only wait for it and download the output")
+    ap.add_argument("--no-wait", action="store_true",
+                    help="Upload and push, then stop; collect later with --resume")
+    ap.add_argument("--collection", default="original", choices=["original", "hindi"])
+    ap.add_argument("--part", help="Batch i of n, e.g. 1/2")
     args = ap.parse_args()
     env = token_env(args.env_file)
-    files = ls3_files(args.limit, args.skip_done)
+    files = ls3_files(args.limit, args.skip_done, args.collection, args.part)
     if not files:
         sys.exit("Nothing to OCR.")
     kernel = f"{USER}/parliament-atlas-ocr-{args.tag}"
@@ -111,6 +119,10 @@ def main() -> None:
         kaggle(env, "datasets", "create", "-p", str(ds), "-r", "skip")
         time.sleep(90)  # let Kaggle finish processing the upload before the kernel mounts it
         kaggle(env, "kernels", "push", "-p", str(kd), "--accelerator", args.accelerator)
+        if args.no_wait:
+            pages = sum(1 for _ in files)
+            print(json.dumps({"tag": args.tag, "pushed": kernel, "pdfs": pages}))
+            return
     started = time.time()
     state = wait(env, kernel)
     out_dir = DATA / "kaggle" / f"output-{args.tag}"

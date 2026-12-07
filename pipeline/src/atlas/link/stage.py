@@ -191,7 +191,8 @@ def run_link(raw: Path, interim: Path, lok_sabhas: set[int]) -> dict[str, int]:
     for r in rows:  # minister labels repeat; check each (label, date) once
         key = (r["lok_sabha"], r["role"], r["speaker_raw"], r["minister_name"], r["date"],
                r["member_id"])
-        if r["role"] != "minister":
+        early_member = r["role"] == "member" and int(r["date"][:4]) < CABINET_YEARS[0]
+        if r["role"] != "minister" and not (early_member and r["member_id"] is None):
             linked_rows.append({**r, "rs_member_id": None})
             continue
         if key not in memo:
@@ -222,7 +223,20 @@ def with_cabinet_link(r: dict[str, Any], posts: Sequence[Post], terms: Sequence[
     member of that name whose term covers the date; otherwise, if the cabinet says Rajya
     Sabha, link that member (rs_member_id); if Lok Sabha, retry among MPs from its seat."""
     out = {**r, "rs_member_id": None}
-    if r["role"] != "minister" or r["member_id"] is not None or not r["minister_name"]:
+    before_cabinet_data = int(r["date"][:4]) < CABINET_YEARS[0]
+    if r["member_id"] is not None:
+        return out
+    if r["role"] == "member" and before_cabinet_data and terms:
+        # 1960s ministers answer under short labels ("Shri Hathi:"): try the Rajya Sabha
+        # members sitting that day, strict matches only.
+        found = find_rs_member_scored(r["speaker_raw"], r["date"], terms)
+        if found is not None:
+            rs, confidence = found
+            return {**out, "rs_member_id": rs.rs_id, "member_name": rs.name,
+                    "member_party": rs.party, "method": "rajya_sabha_by_term",
+                    "confidence": confidence}
+        return out
+    if r["role"] != "minister" or not r["minister_name"]:
         return out
     check = cabinet_check(r, posts)
     if check["cabinet_status"] == "not_covered" and terms:

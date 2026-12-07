@@ -16,7 +16,8 @@ _HON_WORDS = (
     "CAPT.", "COL.", "GEN.", "MAJ.", "ADV.", "KUNWAR", "KUNVAR", "SADHVI", "YOGI", "SWAMI",
     "PANDIT", "ACHARYA", "MAULANA", "BABA", "RAJKUMARI", "RAO", "SHREE", "SRI", "SHRl",
     "HAFIZ", "BAKSHI", "RAJA", "RANI", "THAKUR", "BEGUM", "SYED", "MAHARAJKUMAR",
-    "SARI", "SHRL", "SBRI", "SHIRI", "SHIR",  # misreads and typos of Shri
+    "SARI", "SHRL", "SBRI", "SHIRI", "SHIR", "SHRJ",  # misreads and typos of Shri
+    "SHRIMATD", "SHRIMAT", "SBRIMATI",  # and of Shrimati
 )
 _HON = "|".join(
     re.escape(v) for w in _HON_WORDS for v in {w, w.capitalize()}
@@ -49,8 +50,11 @@ _DEVA = "\u0900-\u097F"
 # a stray bracket may follow a word ("Hari Vishnu) Kamath"), a bracket can be part of the
 # name before the constituency ("DR. RATNA DE (NAG) (HOOGHLY)"), and a long name may wrap
 # onto one more line ("SHRI ... RAO\nSINGH:").
+# A name never contains another honorific: "Shri D. C. Sharma. Sbrimati Savitri Nigam:" is two
+# labels run together, not one name.
+_NOT_HON = r"(?!(?:Shri|Shrimati|Sbrimati|Shrl|Sbri|Sari|Smt|Dr|Mr|SHRI|SHRIMATI|DR)\b)"
 NAME = (
-    rf"(?:(?:[A-Z{_DEVA}][\w.'’\-{_DEVA}]*\)?(?:(?<=\b[A-Z]),)?\.?|[0-9©§][.,])[ \t]*){{1,7}}"
+    rf"(?:{_NOT_HON}(?:[A-Z{_DEVA}][\w.'’\-{_DEVA}]*\)?(?:(?<=\b[A-Z]),)?\.?|[0-9©§][.,])[ \t]*){{1,7}}"
     r"(?:\n[ \t]*(?:[A-Z][A-Z.'’\-]*[ \t]*){1,3}(?=[(:：]))?"
     r"(?:\([^()\n:]{1,20}\)[ \t]*(?=\())?"
 )

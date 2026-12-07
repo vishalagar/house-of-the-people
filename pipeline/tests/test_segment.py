@@ -193,3 +193,9 @@ def test_minister_title_with_bracketed_abbreviation():
     text = ("THE MINISTER OF STATE OF THE MINISTRY OF AYURVEDA, YOGA AND NATUROPATHY, UNANI, "
             "SIDDHA AND HOMOEOPATHY (AYUSH) (SHRI SHRIPAD YESSO NAIK): Madam, I beg to lay.\n")
     assert find_turns(text)[0].minister_name == "SHRI SHRIPAD YESSO NAIK"
+
+
+def test_two_labels_run_together_are_split():
+    ocr = "No. Shri D. C. Sharma. Sbrimati Savitri Nigam: What is the position? Shrj Hathi: Yes."
+    assert [t.speaker_raw for t in find_turns(ocr, inline=True)] == [
+        "Sbrimati Savitri Nigam", "Shrj Hathi"]
