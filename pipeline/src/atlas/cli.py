@@ -1,4 +1,5 @@
 """Command line entry: `atlas <stage>`. Stages are re-runnable and skip unchanged inputs."""
+import json
 import logging
 from typing import Annotated
 
@@ -57,6 +58,38 @@ def _report(label: str, stats, chosen: int) -> None:
         f"{label}: {stats.sittings} sittings listed, {chosen} chosen, fetched {stats.fetched} "
         f"files ({stats.bytes / 1e6:.1f} MB), skipped {stats.skipped}, failed {stats.failed}"
     )
+
+
+@app.command()
+def stream(
+    lok_sabha: Annotated[list[int], typer.Option(help="Lok Sabha number, repeatable; in order")] = [18, 17, 16, 15, 14, 13],  # noqa: B006
+    collection: Annotated[list[str], typer.Option(help="original and/or hindi; in order")] = ["original", "hindi"],  # noqa: B006
+    from_date: Annotated[str, typer.Option(help="Only sittings on or after this date")] = "2000-01-01",
+    cap_gb: Annotated[float, typer.Option(help="Stop before data/ grows past this")] = 15.6,
+    min_free_gb: Annotated[float, typer.Option(help="Stop before free disk falls below this")] = 2.0,
+):
+    """Download, extract and delete each PDF in turn (whole Lok Sabhas within a disk budget)."""
+    from atlas.extract.legacy_hindi import ExternalConverter
+    from atlas.paths import INTERIM, RAW
+    from atlas.scrape.polite import PoliteClient
+    from atlas.scrape.stream import Budget, BudgetError, stream_ls
+
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    budget = Budget(RAW.parent, cap_gb, min_free_gb)
+    client = PoliteClient()
+    try:
+        for coll in collection:
+            convert = ExternalConverter(RAW.parent / "vendor") if coll == "hindi" else None
+            try:
+                for ls in lok_sabha:
+                    typer.echo(json.dumps(stream_ls(client, RAW, INTERIM, ls, coll, from_date, budget, convert)))
+            finally:
+                if convert is not None:
+                    convert.close()
+    except BudgetError as exc:
+        raise typer.Exit(f"stream stopped: {exc}") from exc
+    finally:
+        client.close()
 
 
 @app.command()
