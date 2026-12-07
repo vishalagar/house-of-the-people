@@ -81,6 +81,16 @@ class PoliteClient:
     def get(self, url: str, params: dict[str, str] | None = None) -> httpx.Response:
         return self._with_retries(lambda: self._client.get(url, params=params), url)
 
+    def head_bytes(self, url: str, n: int) -> bytes:
+        """The first `n` bytes of `url` via an HTTP Range read (metadata probes, not downloads)."""
+        if n <= 0:
+            raise ValueError("n must be positive")
+        headers = {"Range": f"bytes=0-{n - 1}"}
+        resp = self._with_retries(lambda: self._client.get(url, headers=headers), url)
+        if resp.status_code not in (200, 206):
+            return b""
+        return resp.content[:n]
+
     def download(self, url: str, dest: Path) -> Download:
         """Stream `url` to `dest` via a .part file; the file only appears when complete."""
         part = dest.with_suffix(dest.suffix + ".part")
