@@ -24,6 +24,7 @@ COLLECTIONS: dict[str, str] = {
 
 _SAFE = re.compile(r"[^A-Za-z0-9._-]+")
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 
 
 class ParseError(ValueError):
@@ -128,6 +129,8 @@ def parse_item_bitstreams(payload: dict[str, Any]) -> list[Bitstream]:
                 url = bs["_links"]["content"]["href"]
                 if not url.startswith(f"https://{HOST}/") or not bs["name"].lower().endswith(".pdf"):
                     continue
+                if not _UUID.match(str(bs["uuid"])):
+                    raise ValueError(f"bitstream uuid {bs['uuid']!r} is not a UUID")
                 checksum = bs.get("checkSum") or {}
                 md5 = checksum.get("value", "") if checksum.get("checkSumAlgorithm") == "MD5" else ""
                 found.append(Bitstream(bs["uuid"], bs["name"], int(bs["sizeBytes"]), md5, url))

@@ -67,6 +67,14 @@ def dir_bytes(root: Path) -> int:
     return total
 
 
+def inside(base: Path, name: str) -> Path:
+    """base/name, refusing any name that would land outside base."""
+    path = base / name
+    if not path.resolve().is_relative_to(base.resolve()):
+        raise ValueError(f"path escapes {base}: {name!r}")
+    return path
+
+
 def parts_dir(interim: Path, ls: int, collection: str) -> Path:
     return interim / "pages_parts" / f"ls{ls}_{collection}"
 
@@ -110,7 +118,7 @@ def process_item(client: PoliteClient, item: SittingItem, raw: Path, interim: Pa
             stats["skipped"] += 1
             continue
         budget.check(bs.size)
-        path = out / bs.filename(item)
+        path = inside(out, bs.filename(item))
         started = time.monotonic()
         dl = client.download(bs.content_url, path)
         row = manifest_row(item, bs, path, dl)
@@ -122,7 +130,7 @@ def process_item(client: PoliteClient, item: SittingItem, raw: Path, interim: Pa
         stats["seconds"] += int(time.monotonic() - started)
         try:
             pages = page_rows(path, file_meta(row), convert, None)
-            pq.write_table(pa.Table.from_pylist(pages), parts / f"{bs.uuid}.parquet")
+            pq.write_table(pa.Table.from_pylist(pages), inside(parts, f"{bs.uuid}.parquet"))
             stats["files"] += 1
             stats["pages"] += len(pages)
             stats.update(f"route_{p['route']}" for p in pages)

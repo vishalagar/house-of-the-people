@@ -39,3 +39,10 @@ def test_budget_stops_at_cap(tmp_path):
     with pytest.raises(BudgetError, match="free"):
         Budget(tmp_path, cap_gb=1e9, min_free_gb=1e9).check(0)
     Budget(tmp_path, cap_gb=1e9, min_free_gb=0).check(10)
+
+
+def test_inside_refuses_escape(tmp_path):
+    from atlas.scrape.stream import inside
+    assert inside(tmp_path, "a.parquet") == tmp_path / "a.parquet"
+    with pytest.raises(ValueError):
+        inside(tmp_path, "../x.parquet")
