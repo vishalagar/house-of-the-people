@@ -82,3 +82,12 @@ def test_stratified_sample_spreads_by_year_and_is_stable():
     assert years.count("2001") == 4 and years.count("2002") == 4 and years.count("2003") == 2
     assert [i.uuid for i in got] == [i.uuid for i in stratified_sample(items, 10, seed="x")]
     assert len(stratified_sample(items, 100, seed="x")) == len(items)
+
+
+def test_merge_parts_drops_truncated_part(tmp_path):
+    _part(parts_dir(tmp_path, 18, "original") / "ok.parquet", "ok", 2)
+    bad = parts_dir(tmp_path, 18, "original") / "bad.parquet"
+    bad.write_bytes(b"PAR1 truncated")
+    assert merge_parts(tmp_path, 18, "original") == 1
+    assert pq.read_table(tmp_path / "pages" / "ls18_original.parquet").num_rows == 2
+    assert not bad.exists()

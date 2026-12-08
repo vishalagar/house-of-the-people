@@ -98,7 +98,17 @@ def merge_parts(interim: Path, ls: int, collection: str) -> int:
         return 0
     merged = interim / "pages" / f"ls{ls}_{collection}.parquet"
     tables = [pq.read_table(merged)] if merged.exists() else []
-    tables += [pq.read_table(p) for p in parts]
+    good = []
+    for p in parts:
+        try:
+            tables.append(pq.read_table(p))
+            good.append(p)
+        except (pa.ArrowInvalid, OSError) as exc:  # cut short by a kill: drop it, fetch again later
+            log.warning("dropping unreadable part %s: %s", p.name, exc)
+            p.unlink()
+    parts = good
+    if not parts:
+        return 0
     table = pa.concat_tables(tables, promote_options="permissive")
     merged.parent.mkdir(parents=True, exist_ok=True)
     tmp = merged.with_suffix(".tmp")
@@ -155,7 +165,10 @@ def extract_fetched(fetched: list[Fetched], interim: Path, convert: Any) -> Coun
         try:
             pages = page_rows(f.path, file_meta(f.row), convert, None)
             name = f"{f.row['bitstream']['uuid']}.parquet"
-            pq.write_table(pa.Table.from_pylist(pages), inside(parts, name))
+            target = inside(parts, name)
+            tmp = target.with_suffix(".tmp")  # a kill mid-write leaves only the .tmp behind
+            pq.write_table(pa.Table.from_pylist(pages), tmp)
+            tmp.replace(target)
             stats["files"] += 1
             stats["pages"] += len(pages)
             stats.update(f"route_{p['route']}" for p in pages)
@@ -218,6 +231,7 @@ def stream_ls(client: PoliteClient, raw: Path, interim: Path, ls: int, collectio
     if sample:
         items = stratified_sample(items, sample, seed=f"{ls}-{collection}")
     items.sort(key=lambda i: i.date, reverse=True)  # newest first
+    merge_parts(interim, ls, collection)  # fold leftovers first; unreadable parts get fetched again
     done = done_files(interim, ls, collection)
     total: Counter[str] = Counter()
     try:
