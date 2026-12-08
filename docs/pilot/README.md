@@ -80,3 +80,4 @@ collection, one file per sitting: 32,735 speeches, 125 sittings.
   the legacy font is now converted (6 Dec), which raised the government side's share.
 
 Pages: `/` (four measured findings), `/gov-opposition`, `/topics`, `/words` (word curves per year and side), `/leaders` (ministers by words) and `/mps` in `web/` (screenshots in `screens/`), all marked "Pilot sample".
+Re-OCR (8 Dec 2026): all 55 English LS3 sittings re-read with Surya on Kaggle T4 (6.8 GPU h, 6,428 pages). English hit rate 95.1% → 96.4%; MP/minister speeches linked 89.6% → 93.2%; median government share 70.8% → 69.0%. Hindi twins pending.
