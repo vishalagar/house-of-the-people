@@ -8,8 +8,9 @@ const LINKS = [
   { href: "/gov-opposition", label: "Gov vs Opposition" },
   { href: "/topics", label: "Topics" },
   { href: "/words", label: "Words" },
-  { href: "/leaders", label: "Leaders" },
+  { href: "/leaders", label: "Ministers" },
   { href: "/mps", label: "MPs" },
+  { href: "/coverage", label: "Coverage" },
 ];
 
 export default function Nav() {

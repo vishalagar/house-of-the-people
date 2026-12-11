@@ -81,7 +81,7 @@ def stream(
     client = PoliteClient()
     try:
         for coll in collection:
-            convert = ExternalConverter(RAW.parent / "vendor") if coll == "hindi" else None
+            convert = ExternalConverter(RAW.parent / "vendor")
             try:
                 for ls in lok_sabha:
                     typer.echo(json.dumps(stream_ls(client, RAW, INTERIM, ls, coll, from_date, budget, convert, workers, sample)))
@@ -166,13 +166,32 @@ def topics():
     typer.echo(run_topics(INTERIM))
 
 
-@app.command()
-def export():
-    """Static JSON for the site -> web/public/data/pilot/."""
-    from atlas.aggregate.export import run_export
-    from atlas.paths import INTERIM, PUBLISH
+@app.command(name="publish-site")
+def publish_site(
+    force: Annotated[bool, typer.Option(help="Rewrite every Lok Sabha's files")] = False,
+):
+    """Rebuild the site's JSON from whatever is processed now; unchanged Lok Sabhas are skipped."""
+    from concurrent.futures import ProcessPoolExecutor
+    from multiprocessing import get_context
 
-    typer.echo(run_export(INTERIM, PUBLISH / "pilot"))
+    from atlas.paths import DATA, INTERIM, PUBLISH, RAW
+    from atlas.publish import site
+    from atlas.publish.workspace import build
+
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    status, out = DATA / "party_status" / "party_status.csv", PUBLISH / "site"
+    changed = False
+    for ls in site.loaded(INTERIM):
+        # One short-lived process per Lok Sabha keeps memory low on a small machine.
+        with ProcessPoolExecutor(1, mp_context=get_context("spawn")) as pool:
+            pool.submit(build, RAW, INTERIM, status, ls).result()
+            if force or site.stale(INTERIM, out, ls):
+                pool.submit(site.publish_ls, INTERIM, out, ls).result()
+                typer.echo(f"LS{ls} published")
+                changed = True
+    if changed:
+        site.publish_shared(RAW, INTERIM, status, out)
+    typer.echo("site data updated" if changed else "nothing new")
 
 
 if __name__ == "__main__":

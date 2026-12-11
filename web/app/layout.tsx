@@ -2,14 +2,15 @@ import type { Metadata } from "next";
 import { Fraunces, IBM_Plex_Sans } from "next/font/google";
 import Link from "next/link";
 import Nav from "./nav";
+import { Banner } from "./ui/common";
 import "./globals.css";
 
 const fraunces = Fraunces({ subsets: ["latin"], weight: ["500", "700"], variable: "--font-fraunces" });
 const plex = IBM_Plex_Sans({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-plex" });
 
 export const metadata: Metadata = {
-  title: "Parliament Atlas (pilot)",
-  description: "How Lok Sabha debates changed: pilot sample of the 3rd and 16th Lok Sabha.",
+  title: "Parliament Atlas",
+  description: "How Lok Sabha debates changed, from 1952 to now.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -23,8 +24,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           </div>
           <div className="note">
             <div className="wrap">
-              <b>Pilot sample.</b> 55 sittings of the 3rd Lok Sabha (1962–66) and 73 of the 16th
-              (2014–19). 1960s text is provisional OCR. Numbers will change as the full archive is added.
+              <Banner />
             </div>
           </div>
         </header>

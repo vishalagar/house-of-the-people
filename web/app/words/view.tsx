@@ -1,131 +1,134 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { SittingLinks, Sittings, WordRow, WordsFile, nf, useJson } from "../lib/data";
+import { WordSittings, WordsFile, dateOf, nf, useJson, useWidth } from "../lib/data";
+import { Sources, Status } from "../ui/common";
 
 const COLORS = ["var(--acc)", "var(--gov)", "var(--opp)"];
-const START = ["railway", "development", "food"];
-type Side = "both" | "government" | "opposition";
+const START = ["farmers", "unemployment", "pakistan"];
+const SIDES = ["Everyone", "Government", "Opposition"] as const;
+type Row = WordsFile["words"][number];
+type Year = WordsFile["years"][number];
 
-function rate(row: WordRow, i: number, side: Side, tokens: [number, number]): number {
-  const [g, o] = row.n[i];
-  const [tg, to] = tokens;
-  if (side === "government") return tg ? (g / tg) * 10000 : 0;
-  if (side === "opposition") return to ? (o / to) * 10000 : 0;
-  return tg + to ? ((g + o) / (tg + to)) * 10000 : 0;
+const rate = (r: Row, y: Year, i: number, side: number) => (y.tokens[side] ? (r.n[i][side] / y.tokens[side]) * 10000 : null);
+
+/** Runs of consecutive years; a break in the run is a gap in what is processed. */
+function runsOf(ys: Year[]): number[][] {
+  const out: number[][] = [];
+  ys.forEach((y, i) => {
+    if (i && y.year === ys[i - 1].year + 1) out[out.length - 1].push(i);
+    else out.push([i]);
+  });
+  return out;
 }
 
-function Chart({ data, rows, side, onYear }: { data: WordsFile; rows: WordRow[]; side: Side; onYear: (y: string) => void }) {
-  const W = 760, H = 260, P = 34;
-  const ys = data.years;
-  const gapAt = ys.findIndex((y, i) => i > 0 && y.lok_sabha !== ys[i - 1].lok_sabha);
-  const slots = ys.length + (gapAt > 0 ? 1 : 0);
-  const x = (i: number) => P + ((i + (gapAt > 0 && i >= gapAt ? 1 : 0)) / Math.max(slots - 1, 1)) * (W - 2 * P);
-  const vals = rows.flatMap((r) => ys.map((y, i) => rate(r, i, side, y.tokens)));
-  const max = Math.max(...vals, 0.1);
-  const y = (v: number) => H - P - (v / max) * (H - 2 * P);
-  const line = (r: WordRow, from: number, to: number) =>
-    ys.slice(from, to).map((yr, k) => `${k ? "L" : "M"}${x(from + k)},${y(rate(r, from + k, side, yr.tokens))}`).join("");
-  const runs = gapAt > 0 ? [[0, gapAt], [gapAt, ys.length]] : [[0, ys.length]];
+function Chart({ ys, rows, side, year, onYear }: { ys: Year[]; rows: Row[]; side: number; year: number | null; onYear: (y: number) => void }) {
+  const { ref, width: W } = useWidth<HTMLDivElement>();
+  const H = 280, L = 8, R = 14, T = 26, B = 34;
+  const first = ys[0].year, last = ys[ys.length - 1].year;
+  const x = (y: number) => L + 10 + ((y - first) / Math.max(last - first, 1)) * (W - L - R - 20);
+  const max = Math.max(0.1, ...rows.flatMap((r) => ys.map((y, i) => rate(r, y, i, side) ?? 0)));
+  const y = (v: number) => H - B - (v / max) * (H - B - T);
+  const runs = runsOf(ys);
+  const step = W < 500 ? 10 : 5;
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} style={{ width: "100%", height: "auto" }} role="img"
-      aria-label={`Uses per 10,000 words, by year: ${rows.map((r) => r.w).join(", ")}`}>
-      {gapAt > 0 && (
-        <rect x={x(gapAt - 1) + 6} y={P - 10} width={x(gapAt) - x(gapAt - 1) - 12} height={H - 2 * P + 10} fill="var(--band)" />
-      )}
-      <line x1={P} x2={W - P} y1={H - P} y2={H - P} stroke="var(--ink)" />
-      <text x={P} y={P - 16} fontSize="12" fill="var(--mute)">{max.toFixed(1)} per 10,000 words</text>
-      {ys.map((yr, i) => (
-        <g key={yr.year} onClick={() => onYear(yr.year)} style={{ cursor: "pointer" }}>
-          <rect x={x(i) - 14} y={P} width={28} height={H - 2 * P} fill="transparent" />
-          <text x={x(i)} y={H - P + 16} fontSize="12" textAnchor="middle" fill="var(--mute)">
-            {yr.year}{yr.provisional ? "*" : ""}
-          </text>
-        </g>
-      ))}
-      {rows.map((r, k) => (
-        <g key={r.w}>
-          {runs.map(([a, b]) => <path key={a} d={line(r, a, b)} fill="none" stroke={COLORS[k]} strokeWidth={2.5} />)}
-          {ys.map((yr, i) => (
-            <circle key={yr.year} cx={x(i)} cy={y(rate(r, i, side, yr.tokens))} r={3.5} fill={COLORS[k]}>
-              <title>{`${r.w}, ${yr.year}: ${rate(r, i, side, yr.tokens).toFixed(2)} per 10,000 words (${r.n[i][0]} government, ${r.n[i][1]} opposition uses)`}</title>
-            </circle>
-          ))}
-        </g>
-      ))}
-    </svg>
+    <div ref={ref}>
+      <svg width={W} height={H} style={{ display: "block", maxWidth: "100%" }} role="img" aria-label={`Uses per 10,000 words by year: ${rows.map((r) => r.w).join(", ")}`}>
+        {runs.slice(1).map((run, k) => {
+          const a = x(ys[runs[k][runs[k].length - 1]].year) + 6, b = x(ys[run[0]].year) - 6;
+          return <g key={k}><rect x={a} y={T} width={Math.max(0, b - a)} height={H - B - T} fill="var(--band)" />
+            {b - a > 90 && <text x={(a + b) / 2} y={(H - B + T) / 2} textAnchor="middle" fontSize="12" fill="var(--mute)">not processed yet</text>}</g>;
+        })}
+        <line x1={L} x2={W - R} y1={H - B} y2={H - B} stroke="var(--ink)" />
+        <text x={L} y={14} fontSize="12" fill="var(--mute)">top of chart: {max.toFixed(1)} uses per 10,000 words</text>
+        {Array.from({ length: last - first + 1 }, (_, i) => first + i).filter((v) => v % step === 0).map((v) => (
+          <text key={v} x={x(v)} y={H - B + 18} fontSize="12" textAnchor="middle" fill="var(--mute)">{v}</text>
+        ))}
+        {year && <line x1={x(year)} x2={x(year)} y1={T} y2={H - B} stroke="var(--s4)" strokeDasharray="3 3" />}
+        {rows.map((r, k) => runs.map((run) => (
+          <path key={r.w + run[0]} fill="none" stroke={COLORS[k]} strokeWidth={2.5}
+            d={run.filter((i) => rate(r, ys[i], i, side) !== null).map((i, j) => `${j ? "L" : "M"}${x(ys[i].year)},${y(rate(r, ys[i], i, side)!)}`).join("")} />
+        )))}
+        {rows.map((r, k) => ys.map((yr, i) => {
+          const v = rate(r, yr, i, side);
+          return v === null ? null : (
+            <circle key={r.w + yr.year} cx={x(yr.year)} cy={y(v)} r={4} fill={yr.provisional ? "var(--card)" : COLORS[k]} stroke={COLORS[k]} strokeWidth={2} />
+          );
+        }))}
+        {ys.map((yr, i) => (
+          <rect key={yr.year} x={x(yr.year) - 9} y={T} width={18} height={H - T - 8} fill="transparent" style={{ cursor: "pointer" }} onClick={() => onYear(yr.year)}>
+            <title>{`${yr.year}${yr.partial ? " (part of the year)" : ""}\n${rows.map((r) => `${r.w}: ${(rate(r, yr, i, side) ?? 0).toFixed(2)} per 10,000 words, ${r.n[i][side]} uses`).join("\n")}`}</title>
+          </rect>
+        ))}
+      </svg>
+    </div>
   );
 }
 
+function sittingsOf(file: WordSittings, word: string): string[] {
+  const b = file.bits[word];
+  if (!b) return [];
+  const raw = atob(b);
+  return file.sitting_ids.filter((_, i) => raw.charCodeAt(i >> 3) & (1 << (i & 7)));
+}
+
 export default function WordsView() {
-  const { data, error } = useJson<WordsFile>("/data/pilot/words.json");
-  const { data: sit } = useJson<Sittings>("/data/pilot/sittings.json");
+  const { data, error } = useJson<WordsFile>("words.json");
+  const { data: where } = useJson<WordSittings>("word_sittings.json");
   const [picked, setPicked] = useState<string[]>(START);
   const [query, setQuery] = useState("");
-  const [side, setSide] = useState<Side>("both");
-  const [year, setYear] = useState<string | null>(null);
+  const [side, setSide] = useState(0);
+  const [year, setYear] = useState<number | null>(null);
   const index = useMemo(() => new Map((data?.words ?? []).map((r) => [r.w, r])), [data]);
-  if (error) return <section className="wrap"><p>{error}</p></section>;
-  if (!data) return <section className="wrap"><p className="lede">Loading pilot data…</p></section>;
-  const rows = picked.map((w) => index.get(w)).filter((r): r is WordRow => !!r);
+  if (!data) return <Status error={error} />;
+  const rows = picked.map((w) => index.get(w)).filter((r): r is Row => !!r);
+  const q = query.trim().toLowerCase();
+  const matches = q.length > 1 ? data.words.filter((r) => r.w.startsWith(q) && !picked.includes(r.w)).slice(0, 12) : [];
   const add = (w: string) => {
-    const t = w.trim().toLowerCase();
-    if (index.has(t) && !picked.includes(t)) setPicked([...picked, t].slice(-3));
+    if (index.has(w) && !picked.includes(w)) setPicked([...picked, w].slice(-3));
     setQuery("");
   };
-  const yearSittings = (r: WordRow) =>
-    r.s.map((i) => data.sitting_ids[i]).filter((id) => !year || sit?.sittings[id]?.date.startsWith(year)).sort();
   return (
     <section className="wrap stack">
       <div>
-        <h1>How often a word was said, year by year</h1>
-        <p className="lede">
-          Uses per 10,000 words spoken by government and opposition MPs, in the sampled sittings of the 3rd
-          (1962–66) and 16th (2014–19) Lok Sabhas. Compare up to three words; click a year to see the sittings.
-        </p>
+        <h1>How often a word was said</h1>
+        <p className="lede">Uses per 10,000 words spoken by MPs and ministers, {data.years[0].year} to {data.years.at(-1)!.year}. Compare up to three words. Tap a year for its sittings.</p>
       </div>
       <div className="card">
         <div className="cardhead">
-          <form onSubmit={(e) => { e.preventDefault(); add(query); }} style={{ display: "flex", gap: 8 }}>
-            <input className="field" list="vocab" value={query} onChange={(e) => setQuery(e.target.value)}
-              placeholder="Add a word, e.g. railway" aria-label="Add a word" />
-            <datalist id="vocab">
-              {query.length > 1 && data.words.filter((r) => r.w.startsWith(query.toLowerCase())).slice(0, 30)
-                .map((r) => <option key={r.w} value={r.w} />)}
-            </datalist>
-            <button className="btn" type="submit">Add</button>
+          <form style={{ position: "relative" }} onSubmit={(e) => { e.preventDefault(); add(index.has(q) ? q : matches[0]?.w ?? ""); }}>
+            <input className="field" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Add a word, e.g. railway" aria-label="Add a word" autoComplete="off" />
+            {q.length > 1 && (
+              <div className="suggest">
+                {matches.map((r) => <button type="button" key={r.w} className="row" onClick={() => add(r.w)}>{r.w}</button>)}
+                {!matches.length && <p className="src" style={{ padding: "4px 10px" }}>Not among the {nf.format(data.words.length)} most used words</p>}
+              </div>
+            )}
           </form>
           <div className="seg">
-            {(["both", "government", "opposition"] as Side[]).map((s) => (
-              <button key={s} className="btn" aria-pressed={s === side} onClick={() => setSide(s)}>
-                {s === "both" ? "Both sides" : s === "government" ? "Government" : "Opposition"}
-              </button>
-            ))}
+            {SIDES.map((s, i) => <button key={s} className="btn" aria-pressed={i === side} onClick={() => setSide(i)}>{s}</button>)}
           </div>
         </div>
-        <div className="legend" style={{ marginBottom: 8 }}>
+        <div className="seg" style={{ marginBottom: 8 }}>
           {rows.map((r, k) => (
-            <button key={r.w} className="btn" onClick={() => setPicked(picked.filter((w) => w !== r.w))} title="Remove">
-              <i style={{ background: COLORS[k] }} />{r.w} ×
+            <button key={r.w} className="btn small" onClick={() => setPicked(picked.filter((w) => w !== r.w))} aria-label={`Remove ${r.w}`}>
+              <span style={{ color: COLORS[k] }}>●</span> {r.w} ×
             </button>
           ))}
         </div>
-        <Chart data={data} rows={rows} side={side} onYear={setYear} />
-        <p className="src">
-          * 1960s counts come from provisional OCR and will change after the re-read. The shaded band marks the
-          48-year gap the pilot does not cover. Vocabulary: the {nf.format(data.words.length)} most used words in English and Hindi.
-        </p>
+        {rows.length ? <Chart ys={data.years} rows={rows} side={side} year={year} onYear={setYear} /> : <p className="src">Add a word to draw its line.</p>}
+        <p className="src">Hollow dots: text read from scans, so provisional. Shaded: years not processed yet.</p>
       </div>
       {rows.length > 0 && (
         <div className="card">
-          <h3>Sittings{year ? ` in ${year}` : ""} that used {rows.map((r) => `“${r.w}”`).join(", ")}</h3>
-          {rows.map((r) => (
-            <div key={r.w} style={{ marginTop: 10 }}>
-              <b>{r.w}</b>
-              {sit ? <SittingLinks ids={yearSittings(r)} sittings={sit.sittings} /> : <p className="src">Loading…</p>}
-            </div>
-          ))}
-          {year && <button className="btn" style={{ marginTop: 10 }} onClick={() => setYear(null)}>Show all years</button>}
+          <div className="cardhead">
+            <h3>{year ? `Sittings in ${year}` : "Sittings"} using {rows.length > 1 ? "each word" : "it"}</h3>
+            {year && <button className="btn small" onClick={() => setYear(null)}>All years</button>}
+          </div>
+          {rows.map((r) => {
+            const ids = where ? sittingsOf(where, r.w).filter((id) => !year || dateOf(id).startsWith(String(year))) : [];
+            return <div key={r.w} style={{ marginTop: 10 }}><b>{r.w}</b> <span className="src">{where ? `${nf.format(ids.length)} sittings` : "loading…"}</span><Sources key={`${r.w}${year}`} ids={ids} /></div>;
+          })}
         </div>
       )}
     </section>

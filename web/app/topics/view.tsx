@@ -1,73 +1,53 @@
 "use client";
 
 import { useState } from "react";
-import { SittingLinks, Sittings, TopicsFile, nf, pct, useJson } from "../lib/data";
+import { Topic, nf, ordinal, pct, useJson } from "../lib/data";
+import { EraNote, EraPicker, Sources, Status, useEra } from "../ui/common";
 
 export default function TopicsView() {
-  const { data, error } = useJson<TopicsFile>("/data/pilot/topics.json");
-  const { data: sit } = useJson<Sittings>("/data/pilot/sittings.json");
+  const { coverage, error, era, setEra } = useEra();
+  const { data } = useJson<Topic[] | "none">(era ? `ls${era.lok_sabha}/topics.json` : null);
   const [pick, setPick] = useState<number | null>(null);
-  if (error) return <section className="wrap"><p>{error}</p></section>;
-  if (!data) return <section className="wrap"><p className="lede">Loading pilot data…</p></section>;
-  const topics = data.topics;
-  const max = Math.max(...topics.map((t) => t.size), 1);
-  const chosen = topics.find((t) => t.topic === pick) ?? topics[0];
-  const total = topics.reduce((a, t) => a + t.size, 0);
+  if (!coverage || !era) return <Status error={error} />;
+  const rows = Array.isArray(data) ? data.slice(0, 30) : [];
+  const max = Math.max(...rows.map((t) => t.size), 1);
+  const chosen = rows.find((t) => t.topic === pick) ?? rows[0];
   return (
     <section className="wrap stack">
       <div>
-        <h1>{topics.length} topics fill the 16th Lok Sabha sample</h1>
-        <p className="lede">
-          Speeches grouped by the words they use (BERTopic on all-MiniLM-L6-v2), {nf.format(total)} speeches in
-          all. Topic names are their most typical words, not labels we chose. Shares compare how much of each
-          side’s own words went to a topic.
-        </p>
+        <h1>{chosen ? `The largest topic of the ${ordinal(era.lok_sabha)} Lok Sabha: ${rows[0].words.slice(0, 3).join(", ")}` : "Topics"}</h1>
+        <p className="lede">English speeches of 50 words or more, grouped by meaning. A topic’s name is its most typical words, chosen by the computer. The same topics are used for every Lok Sabha.</p>
+        <div style={{ marginTop: 14 }}><EraPicker coverage={coverage} era={era} setEra={(n) => { setEra(n); setPick(null); }} /></div>
+        <EraNote era={era} />
       </div>
-      <div className="grid2">
-        <div className="card">
-          <h3 style={{ marginBottom: 10 }}>Topics by number of speeches</h3>
-          <div className="bars">
-            {topics.map((t) => (
-              <button key={t.topic} className={`bar ${t.topic === chosen.topic ? "top" : ""}`}
-                onClick={() => setPick(t.topic)} aria-pressed={t.topic === chosen.topic}
-                style={{ background: "none", border: 0, padding: 0, font: "inherit", color: "inherit", textAlign: "left", cursor: "pointer" }}>
-                <span>{t.words.slice(0, 3).join(", ")}</span>
-                <span className="t"><i style={{ width: `${(t.size / max) * 100}%` }} /></span>
-                <span className="v">{nf.format(t.size)}</span>
+      {!chosen ? (
+        <div className="card"><h3>Topics not built yet</h3><p className="src">Speeches of the {ordinal(era.lok_sabha)} Lok Sabha are not sorted into topics yet.</p></div>
+      ) : (
+        <div className="grid2">
+          <div className="card bars">
+            <h3>By number of speeches</h3>
+            {rows.map((t) => (
+              <button key={t.topic} className="row bar" onClick={() => setPick(t.topic)} aria-pressed={t.topic === chosen.topic}>
+                <span>{t.words.slice(0, 3).join(", ")}</span><span className="t"><i style={{ width: `${(t.size / max) * 100}%` }} /></span><span className="v">{nf.format(t.size)}</span>
               </button>
             ))}
           </div>
-        </div>
-        <div className="card">
-          <h2>{chosen.words.slice(0, 3).join(", ")}</h2>
-          <p className="src" style={{ marginTop: 6 }}>Typical words: {chosen.words.join(", ")}</p>
-          <div className="kpis">
-            <div className="stat"><b>{nf.format(chosen.size)}</b><span>speeches</span></div>
-            <div className="stat"><b>{chosen.sitting_ids.length}</b><span>sittings</span></div>
-            <div className="stat"><b>{chosen.gap_points === null ? "–" : `${chosen.gap_points > 0 ? "+" : ""}${chosen.gap_points.toFixed(1)}`}</b>
-              <span>points, opposition minus government</span></div>
+          <div className="card">
+            <h2>{chosen.words.slice(0, 3).join(", ")}</h2>
+            <p className="src">Typical words: {chosen.words.join(", ")}</p>
+            {era.sides_ready && chosen.government_share !== null && chosen.opposition_share !== null && (
+              <div className="bars" style={{ margin: "14px 0" }}>
+                {([["Government", chosen.government_share, "gov"], ["Opposition", chosen.opposition_share, "opp"]] as const).map(([n, v, c]) => (
+                  <div key={n} className={`bar ${c}`}><span>{n}</span><span className="t"><i style={{ width: `${(v / Math.max(chosen.government_share!, chosen.opposition_share!, 0.0001)) * 100}%` }} /></span><span className="v">{pct(v)}</span></div>
+                ))}
+                <p className="src">Share of each side’s own words, among speeches with a topic.</p>
+              </div>
+            )}
+            <h3>Sittings</h3>
+            <Sources key={`${era.lok_sabha}-${chosen.topic}`} cited={chosen.speeches_by_sitting} />
           </div>
-          {chosen.government_share !== null && chosen.opposition_share !== null && (
-            <div className="bars" style={{ margin: "6px 0 14px" }}>
-              {(["government", "opposition"] as const).map((s) => {
-                const v = s === "government" ? chosen.government_share! : chosen.opposition_share!;
-                const top = Math.max(chosen.government_share!, chosen.opposition_share!, 0.0001);
-                return (
-                  <div key={s} className={`bar ${s === "government" ? "gov" : "opp"}`}>
-                    <span>{s === "government" ? "Government" : "Opposition"}</span>
-                    <span className="t"><i style={{ width: `${(v / top) * 100}%` }} /></span>
-                    <span className="v">{pct(v)}</span>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-          <h3>Sittings this topic was counted from</h3>
-          {sit ? <SittingLinks ids={chosen.sitting_ids} sittings={sit.sittings} /> : <p className="src">Loading sittings…</p>}
-          <p className="src">Built from {nf.format(chosen.speech_ids.length)} speeches. The official record holds the full text.</p>
         </div>
-      </div>
-      <p className="src">Pilot sample. 1960s topics are not built yet: the OCR text is still being re-read.</p>
+      )}
     </section>
   );
 }

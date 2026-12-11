@@ -46,6 +46,15 @@ class Officer:
 OFFICERS: dict[int, tuple[Officer, ...]] = {
     3: (Officer("speaker", "Hukam Singh", "1962-04-17"),
         Officer("deputy_speaker", "S. V. Krishnamoorthy Rao", "1962-04-23")),
+    # Presiding officers of the newer Lok Sabhas: sansad.in and Wikipedia's list of Speakers.
+    13: (Officer("speaker", "Manohar Joshi", "2002-05-10"),
+         Officer("deputy_speaker", "P. M. Sayeed", "1999-10-27")),
+    14: (Officer("speaker", "Somnath Chatterjee", "2004-06-04"),
+         Officer("deputy_speaker", "Charnjit Singh Atwal", "2004-06-09")),
+    15: (Officer("speaker", "Meira Kumar", "2009-06-03"),
+         Officer("deputy_speaker", "Karia Munda", "2009-06-08")),
+    17: (Officer("speaker", "Om Birla", "2019-06-19"),),
+    18: (Officer("speaker", "Om Birla", "2024-06-26"),),
     16: (Officer("speaker", "Sumitra Mahajan", "2014-06-06"),
          Officer("deputy_speaker", "M. Thambidurai", "2014-08-13")),
 }
@@ -135,7 +144,7 @@ def ministers_observed(rows: Sequence[dict[str, Any]],
             seen[key] = {"lok_sabha": r["lok_sabha"], "date": r["date"], "title": title,
                          "minister_name": r["minister_name"], "member_id": r["member_id"],
                          "rs_member_id": r.get("rs_member_id"), "speech_id": r["speech_id"],
-                         **(cabinet_check(r, posts) if posts else {})}
+                         **cabinet_check(r, posts)}
     return sorted(seen.values(), key=lambda x: (x["date"], x["title"]))
 
 
@@ -144,7 +153,7 @@ def seats_by_lok_sabha(raw: Path, interim: Path, rosters: dict[int, list[Member]
     """Party and seat per member per Lok Sabha (TCPD where matched); writes members_ls.parquet."""
     path = raw / "tcpd" / "All_States_GE.csv.gz"
     winners = load_winners(path, set(rosters)) if path.exists() else []
-    if not winners:
+    if not path.exists():
         log.warning("TCPD file missing: %s; using sansad.in latest party and seat", path)
     rows, out = [], {}
     for ls, roster in rosters.items():

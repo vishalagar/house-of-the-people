@@ -2,6 +2,71 @@ lok_sabha,party,party_name,side,from_date,to_date,status,source,note
 3,INC,Indian National Congress,government,1962-04-16,1967-03-03,confirmed,https://en.wikipedia.org/wiki/3rd_Lok_Sabha,Congress governments of Nehru Shastri Nanda (acting) and Indira Gandhi for the whole term
 3,*,All other parties,opposition,1962-04-16,1967-03-03,confirmed,https://en.wikipedia.org/wiki/3rd_Lok_Sabha,Every party other than INC
 3,IND,Independents,independent,1962-04-16,1967-03-03,confirmed,,Independents and nominated members are not counted on either side
+13,BJP,Bharatiya Janata Party,government,1999-10-13,2004-05-21,confirmed,https://en.wikipedia.org/wiki/Third_Vajpayee_ministry,Leads the NDA government
+13,SHS,Shiv Sena,government,1999-10-13,2004-05-21,confirmed,https://en.wikipedia.org/wiki/Third_Vajpayee_ministry,Held ministries
+13,SAD,Shiromani Akali Dal,government,1999-10-13,2004-05-21,confirmed,https://en.wikipedia.org/wiki/Third_Vajpayee_ministry,Held ministries
+13,BJD,Biju Janata Dal,government,1999-10-13,2004-05-21,confirmed,https://en.wikipedia.org/wiki/Third_Vajpayee_ministry,Held ministries
+13,JD(U),Janata Dal (United) incl. Samata,government,1999-10-13,2004-05-21,confirmed,https://en.wikipedia.org/wiki/Third_Vajpayee_ministry,Held ministries
+13,DMK,Dravida Munnetra Kazhagam,government,1999-10-13,2003-12-20,needs_review,https://en.wikipedia.org/wiki/Third_Vajpayee_ministry,Member in infobox; left about Dec 2003 (exact day not checked)
+13,DMK,Dravida Munnetra Kazhagam,opposition,2003-12-21,2004-05-21,needs_review,https://en.wikipedia.org/wiki/Third_Vajpayee_ministry,Exit date not checked
+13,AITC,All India Trinamool Congress,government,1999-10-13,2004-05-21,needs_review,https://en.wikipedia.org/wiki/Third_Vajpayee_ministry,In government from Oct 1999; out of it from Mar 2001 and back later; dates not checked
+13,PMK,Pattali Makkal Katchi,government,1999-10-13,2004-01-15,needs_review,https://en.wikipedia.org/wiki/Third_Vajpayee_ministry,Ministers to 2004-01-15 with a gap in 2001; dates not checked
+13,PMK,Pattali Makkal Katchi,opposition,2004-01-16,2004-05-21,needs_review,https://en.wikipedia.org/wiki/Third_Vajpayee_ministry,After its minister left on 2004-01-15
+13,MDMK,MDMK,government,1999-10-13,2004-05-21,needs_review,https://en.wikipedia.org/wiki/Third_Vajpayee_ministry,Minister listed; exit around the turn of 2004 not checked
+13,TDP,Telugu Desam Party,government,1999-10-13,2004-05-21,needs_review,https://en.wikipedia.org/wiki/National_Democratic_Alliance,NDA ally supporting from outside the council of ministers
+13,JKN,J&K National Conference,government,1999-10-13,2002-12-31,needs_review,https://en.wikipedia.org/wiki/Third_Vajpayee_ministry,Held a ministry until 2002; exit date not checked
+13,JKN,J&K National Conference,opposition,2003-01-01,2004-05-21,needs_review,https://en.wikipedia.org/wiki/Third_Vajpayee_ministry,Exit date not checked
+13,RLD,Rashtriya Lok Dal,government,2001-07-22,2003-05-24,needs_review,https://en.wikipedia.org/wiki/Third_Vajpayee_ministry,Ajit Singh minister 2001-07-22 to 2003-05-24
+13,INLD,INLD,government,1999-10-13,2004-05-21,needs_review,https://en.wikipedia.org/wiki/National_Democratic_Alliance,NDA ally; dates not checked
+13,HVC,HVC,government,1999-10-13,2004-05-21,needs_review,https://en.wikipedia.org/wiki/National_Democratic_Alliance,NDA ally; dates not checked
+13,MSCP,MSCP,government,1999-10-13,2004-05-21,needs_review,https://en.wikipedia.org/wiki/National_Democratic_Alliance,NDA ally; dates not checked
+13,SDF,SDF,government,1999-10-13,2004-05-21,needs_review,https://en.wikipedia.org/wiki/National_Democratic_Alliance,NDA ally; dates not checked
+13,ABLTC,ABLTC,government,1999-10-13,2004-05-21,needs_review,https://en.wikipedia.org/wiki/National_Democratic_Alliance,NDA ally; dates not checked
+13,*,All other parties,opposition,1999-10-13,2004-05-21,confirmed,https://en.wikipedia.org/wiki/Third_Vajpayee_ministry,Includes parties outside the alliance that sometimes voted with it
+13,IND,Independents,independent,1999-10-13,2004-05-21,confirmed,,Independents and nominated members are not counted on either side
+14,INC,Indian National Congress,government,2004-05-22,2009-05-21,confirmed,https://en.wikipedia.org/wiki/First_Manmohan_Singh_ministry,Leads the UPA government
+14,RJD,Rashtriya Janata Dal,government,2004-05-22,2009-05-21,confirmed,https://en.wikipedia.org/wiki/First_Manmohan_Singh_ministry,Held ministries
+14,NCP,Nationalist Congress Party,government,2004-05-22,2009-05-21,confirmed,https://en.wikipedia.org/wiki/First_Manmohan_Singh_ministry,Held ministries
+14,DMK,Dravida Munnetra Kazhagam,government,2004-05-22,2009-05-21,confirmed,https://en.wikipedia.org/wiki/First_Manmohan_Singh_ministry,Held ministries
+14,LJNSP,Lok Janshakti Party (TCPD code LJNSP),government,2004-05-22,2009-05-21,confirmed,https://en.wikipedia.org/wiki/First_Manmohan_Singh_ministry,Held ministries
+14,MUL,Indian Union Muslim League (TCPD code MUL),government,2004-05-22,2009-05-21,confirmed,https://en.wikipedia.org/wiki/First_Manmohan_Singh_ministry,Held ministries
+14,PMK,Pattali Makkal Katchi,government,2004-05-22,2009-03-26,needs_review,https://en.wikipedia.org/wiki/First_Manmohan_Singh_ministry,Ministers to 2009; left in Mar 2009 (day not checked)
+14,PMK,Pattali Makkal Katchi,opposition,2009-03-27,2009-05-21,needs_review,https://en.wikipedia.org/wiki/United_Progressive_Alliance,Joined the AIADMK-led front in 2009
+14,TRS,Telangana Rashtra Samithi,government,2004-05-22,2006-08-22,needs_review,https://en.wikipedia.org/wiki/United_Progressive_Alliance,Left in 2006 (its ministers quit in Aug 2006; day not checked)
+14,TRS,Telangana Rashtra Samithi,opposition,2006-08-23,2009-05-21,needs_review,https://en.wikipedia.org/wiki/United_Progressive_Alliance,Left in 2006
+14,JMM,Jharkhand Mukti Morcha,government,2004-05-22,2009-05-21,needs_review,https://en.wikipedia.org/wiki/First_Manmohan_Singh_ministry,UPA member; in and out of the ministry 2004-2006
+14,MDMK,MDMK,government,2004-05-22,2007-03-31,needs_review,https://en.wikipedia.org/wiki/List_of_United_Progressive_Alliance_members,Left in 2007 (day not checked)
+14,MDMK,MDMK,opposition,2007-04-01,2009-05-21,needs_review,https://en.wikipedia.org/wiki/List_of_United_Progressive_Alliance_members,Left in 2007
+14,RPI(A),RPI(A),government,2004-05-22,2009-05-21,needs_review,https://en.wikipedia.org/wiki/United_Progressive_Alliance,UPA ally; dates not checked
+14,KEC,KEC,government,2004-05-22,2009-05-21,needs_review,https://en.wikipedia.org/wiki/United_Progressive_Alliance,UPA ally; dates not checked
+14,JKPDP,J&K Peoples Democratic Party,government,2004-05-22,2009-05-21,needs_review,https://en.wikipedia.org/wiki/United_Progressive_Alliance,Left in 2009
+14,CPM,CPI (Marxist),opposition,2004-05-22,2009-05-21,needs_review,https://en.wikipedia.org/wiki/United_Progressive_Alliance,Supported the UPA from outside until July 2008; counted with the opposition because it stayed out of the government
+14,CPI,Communist Party of India,opposition,2004-05-22,2009-05-21,needs_review,https://en.wikipedia.org/wiki/United_Progressive_Alliance,Supported the UPA from outside until July 2008; counted with the opposition because it stayed out of the government
+14,RSP,Revolutionary Socialist Party,opposition,2004-05-22,2009-05-21,needs_review,https://en.wikipedia.org/wiki/United_Progressive_Alliance,Supported the UPA from outside until July 2008; counted with the opposition because it stayed out of the government
+14,AIFB,All India Forward Bloc,opposition,2004-05-22,2009-05-21,needs_review,https://en.wikipedia.org/wiki/United_Progressive_Alliance,Supported the UPA from outside until July 2008; counted with the opposition because it stayed out of the government
+14,SP,SP,opposition,2004-05-22,2009-05-21,needs_review,https://en.wikipedia.org/wiki/United_Progressive_Alliance,Supported from outside at times; never in the government
+14,BSP,BSP,opposition,2004-05-22,2009-05-21,needs_review,https://en.wikipedia.org/wiki/United_Progressive_Alliance,Supported from outside at times; never in the government
+14,*,All other parties,opposition,2004-05-22,2009-05-21,confirmed,https://en.wikipedia.org/wiki/First_Manmohan_Singh_ministry,
+14,IND,Independents,independent,2004-05-22,2009-05-21,confirmed,,Not counted on either side
+15,INC,Indian National Congress,government,2009-05-22,2014-05-25,confirmed,https://en.wikipedia.org/wiki/Second_Manmohan_Singh_ministry,Leads the UPA government
+15,NCP,Nationalist Congress Party,government,2009-05-22,2014-05-25,confirmed,https://en.wikipedia.org/wiki/Second_Manmohan_Singh_ministry,Held ministries
+15,JKN,J&K National Conference,government,2009-05-22,2014-05-25,confirmed,https://en.wikipedia.org/wiki/Second_Manmohan_Singh_ministry,Held ministries
+15,MUL,Indian Union Muslim League (TCPD code MUL),government,2009-05-22,2014-05-25,confirmed,https://en.wikipedia.org/wiki/Second_Manmohan_Singh_ministry,Held ministries
+15,AITC,All India Trinamool Congress,government,2009-05-22,2012-09-20,needs_review,https://en.wikipedia.org/wiki/Second_Manmohan_Singh_ministry,Ministers quit on 2012-09-21 (year confirmed; day to check)
+15,AITC,All India Trinamool Congress,opposition,2012-09-21,2014-05-25,needs_review,https://en.wikipedia.org/wiki/Second_Manmohan_Singh_ministry,Left in Sept 2012
+15,DMK,Dravida Munnetra Kazhagam,government,2009-05-22,2013-03-18,needs_review,https://en.wikipedia.org/wiki/Second_Manmohan_Singh_ministry,Pulled out on 2013-03-19 (year confirmed; day to check)
+15,DMK,Dravida Munnetra Kazhagam,opposition,2013-03-19,2014-05-25,needs_review,https://en.wikipedia.org/wiki/Second_Manmohan_Singh_ministry,Pulled out in Mar 2013
+15,RLD,Rashtriya Lok Dal,government,2011-12-18,2014-05-25,needs_review,https://en.wikipedia.org/wiki/Second_Manmohan_Singh_ministry,Joined the ministry in Dec 2011 (day to check)
+15,VCK,Viduthalai Chiruthaigal Katchi,government,2009-05-22,2014-05-25,needs_review,https://en.wikipedia.org/wiki/United_Progressive_Alliance,UPA ally; dates not checked
+15,AIMIM,AIMIM,government,2009-05-22,2012-11-11,needs_review,https://en.wikipedia.org/wiki/United_Progressive_Alliance,Left in 2012 (day not checked)
+15,KEC(M),Kerala Congress (M),government,2009-05-22,2014-05-25,needs_review,https://en.wikipedia.org/wiki/List_of_United_Progressive_Alliance_members,UPA ally; dates not checked
+15,SP,SP,opposition,2009-05-22,2014-05-25,needs_review,https://en.wikipedia.org/wiki/United_Progressive_Alliance,Supported from outside or unclear; not in the government
+15,BSP,BSP,opposition,2009-05-22,2014-05-25,needs_review,https://en.wikipedia.org/wiki/United_Progressive_Alliance,Supported from outside or unclear; not in the government
+15,RJD,RJD,opposition,2009-05-22,2014-05-25,needs_review,https://en.wikipedia.org/wiki/United_Progressive_Alliance,Supported from outside or unclear; not in the government
+15,JD(S),JD(S),opposition,2009-05-22,2014-05-25,needs_review,https://en.wikipedia.org/wiki/United_Progressive_Alliance,Supported from outside or unclear; not in the government
+15,JMM,JMM,opposition,2009-05-22,2014-05-25,needs_review,https://en.wikipedia.org/wiki/United_Progressive_Alliance,Supported from outside or unclear; not in the government
+15,*,All other parties,opposition,2009-05-22,2014-05-25,confirmed,https://en.wikipedia.org/wiki/Second_Manmohan_Singh_ministry,
+15,IND,Independents,independent,2009-05-22,2014-05-25,confirmed,,Not counted on either side
 16,BJP,Bharatiya Janata Party,government,2014-05-26,2019-05-24,confirmed,https://en.wikipedia.org/wiki/National_Democratic_Alliance,Leads the NDA government
 16,SHS,Shiv Sena,government,2014-05-26,2019-05-24,confirmed,https://en.wikipedia.org/wiki/National_Democratic_Alliance,Stayed in the Union government (Anant Geete minister) for the whole term
 16,TDP,Telugu Desam Party,government,2014-05-26,2018-03-15,confirmed,https://www.business-standard.com/article/news-ani/tdp-pulls-out-of-nda-118031600167_1.html,Left the NDA on 2018-03-16; its two ministers resigned on 2018-03-08
@@ -24,3 +89,42 @@ lok_sabha,party,party_name,side,from_date,to_date,status,source,note
 16,JKPDP,Jammu and Kashmir Peoples Democratic Party,opposition,2014-05-26,2019-05-24,needs_review,,BJP's partner in the J&K state government 2015-2018 but not in the Union government
 16,*,All other parties,opposition,2014-05-26,2019-05-24,confirmed,https://en.wikipedia.org/wiki/National_Democratic_Alliance,Includes parties that often voted with the government (AIADMK BJD TRS) but sat outside it
 16,IND,Independents,independent,2014-05-26,2019-05-24,confirmed,,Independents and nominated members are not counted on either side
+17,BJP,Bharatiya Janata Party,government,2019-05-30,2024-06-08,confirmed,https://en.wikipedia.org/wiki/Second_Modi_ministry,Leads the NDA government
+17,SHS,Shiv Sena,government,2019-05-30,2019-11-10,needs_review,https://en.wikipedia.org/wiki/National_Democratic_Alliance,Its minister resigned around 2019-11-11
+17,SHS,Shiv Sena,opposition,2019-11-11,2024-06-08,needs_review,https://en.wikipedia.org/wiki/National_Democratic_Alliance,Left in Nov 2019; split in June 2022 and one faction joined the NDA. TCPD has one code for both factions
+17,SAD,Shiromani Akali Dal,government,2019-05-30,2020-09-25,needs_review,https://en.wikipedia.org/wiki/National_Democratic_Alliance,Minister resigned 2020-09-17; left the NDA on 2020-09-26 (to check)
+17,SAD,Shiromani Akali Dal,opposition,2020-09-26,2024-06-08,needs_review,https://en.wikipedia.org/wiki/National_Democratic_Alliance,Left in Sept 2020
+17,JD(U),Janata Dal (United),government,2019-05-30,2022-08-08,needs_review,https://en.wikipedia.org/wiki/National_Democratic_Alliance,Left on 2022-08-09 (to check)
+17,JD(U),Janata Dal (United),opposition,2022-08-09,2024-01-27,needs_review,https://en.wikipedia.org/wiki/National_Democratic_Alliance,Left in Aug 2022; returned on 2024-01-28 (to check)
+17,JD(U),Janata Dal (United),government,2024-01-28,2024-06-08,needs_review,https://en.wikipedia.org/wiki/National_Democratic_Alliance,Returned in Jan 2024
+17,LJP,Lok Janshakti Party,government,2019-05-30,2024-06-08,needs_review,https://en.wikipedia.org/wiki/Second_Modi_ministry,Split in June 2021; both parts treated as NDA
+17,AD,Apna Dal (Sonelal) (TCPD code ADAL),government,2019-05-30,2024-06-08,confirmed,https://en.wikipedia.org/wiki/Second_Modi_ministry,Anupriya Patel minister from 2021
+17,AJSUP,AJSUP,government,2019-05-30,2024-06-08,needs_review,https://en.wikipedia.org/wiki/List_of_National_Democratic_Alliance_members,NDA ally; dates not checked
+17,NPP,NPP,government,2019-05-30,2024-06-08,needs_review,https://en.wikipedia.org/wiki/List_of_National_Democratic_Alliance_members,NDA ally; dates not checked
+17,NDPP,NDPP,government,2019-05-30,2024-06-08,needs_review,https://en.wikipedia.org/wiki/List_of_National_Democratic_Alliance_members,NDA ally; dates not checked
+17,MNF,MNF,government,2019-05-30,2024-06-08,needs_review,https://en.wikipedia.org/wiki/List_of_National_Democratic_Alliance_members,NDA ally; dates not checked
+17,NPF,NPF,government,2019-05-30,2024-06-08,needs_review,https://en.wikipedia.org/wiki/List_of_National_Democratic_Alliance_members,NDA ally; dates not checked
+17,SKM,SKM,government,2019-05-30,2024-06-08,needs_review,https://en.wikipedia.org/wiki/List_of_National_Democratic_Alliance_members,NDA ally; dates not checked
+17,ADMK,ADMK,government,2019-05-30,2024-06-08,needs_review,https://en.wikipedia.org/wiki/List_of_National_Democratic_Alliance_members,NDA ally; dates not checked
+17,RLTP,Rashtriya Loktantrik Party (TCPD code RLTP),government,2019-05-30,2020-12-25,needs_review,https://en.wikipedia.org/wiki/List_of_National_Democratic_Alliance_members,Left over the farm laws on 2020-12-26 (to check)
+17,*,All other parties,opposition,2019-05-30,2024-06-08,confirmed,https://en.wikipedia.org/wiki/Second_Modi_ministry,Includes parties that sometimes voted with the government but sat outside it
+17,IND,Independents,independent,2019-05-30,2024-06-08,confirmed,,Not counted on either side
+18,BJP,Bharatiya Janata Party,government,2024-06-09,2029-12-31,confirmed,https://en.wikipedia.org/wiki/Third_Modi_ministry,Leads the NDA government
+18,TDP,Telugu Desam Party,government,2024-06-09,2029-12-31,confirmed,https://en.wikipedia.org/wiki/Third_Modi_ministry,In the ministry
+18,JD(U),Janata Dal (United),government,2024-06-09,2029-12-31,confirmed,https://en.wikipedia.org/wiki/Third_Modi_ministry,In the ministry
+18,SHS,Shiv Sena,government,2024-06-09,2029-12-31,confirmed,https://en.wikipedia.org/wiki/Third_Modi_ministry,In the ministry
+18,LJP,Lok Janshakti Party (Ram Vilas),government,2024-06-09,2029-12-31,confirmed,https://en.wikipedia.org/wiki/Third_Modi_ministry,In the ministry
+18,JD(S),Janata Dal (Secular),government,2024-06-09,2029-12-31,confirmed,https://en.wikipedia.org/wiki/Third_Modi_ministry,In the ministry
+18,RLD,Rashtriya Lok Dal,government,2024-06-09,2029-12-31,confirmed,https://en.wikipedia.org/wiki/Third_Modi_ministry,In the ministry
+18,HAM,Hindustani Awam Morcha,government,2024-06-09,2029-12-31,confirmed,https://en.wikipedia.org/wiki/Third_Modi_ministry,In the ministry
+18,AD,Apna Dal (Sonelal),government,2024-06-09,2029-12-31,confirmed,https://en.wikipedia.org/wiki/Third_Modi_ministry,In the ministry
+18,JSP,JSP,government,2024-06-09,2029-12-31,needs_review,https://en.wikipedia.org/wiki/National_Democratic_Alliance,Listed as an NDA party after the 2024 election
+18,NCP,NCP,government,2024-06-09,2029-12-31,needs_review,https://en.wikipedia.org/wiki/National_Democratic_Alliance,Listed as an NDA party after the 2024 election
+18,AGP,AGP,government,2024-06-09,2029-12-31,needs_review,https://en.wikipedia.org/wiki/National_Democratic_Alliance,Listed as an NDA party after the 2024 election
+18,AJSUP,AJSUP,government,2024-06-09,2029-12-31,needs_review,https://en.wikipedia.org/wiki/National_Democratic_Alliance,Listed as an NDA party after the 2024 election
+18,SKM,SKM,government,2024-06-09,2029-12-31,needs_review,https://en.wikipedia.org/wiki/National_Democratic_Alliance,Listed as an NDA party after the 2024 election
+18,UPPL,United Peoples Party Liberal,government,2024-06-09,2029-12-31,needs_review,https://en.wikipedia.org/wiki/List_of_National_Democratic_Alliance_members,NDA in 2024; reported to have left in 2026 (date not checked)
+18,SAD,Shiromani Akali Dal,opposition,2024-06-09,2029-12-31,needs_review,https://en.wikipedia.org/wiki/National_Democratic_Alliance,Outside the NDA in 2024; a 2026 page lists it as a member again; date not checked
+18,AITC,All India Trinamool Congress,opposition,2024-06-09,2029-12-31,needs_review,https://en.wikipedia.org/wiki/National_Democratic_Alliance,A 2026 page lists a new NDA party with 20 MPs; any defections from AITC are not checked
+18,*,All other parties,opposition,2024-06-09,2029-12-31,confirmed,https://en.wikipedia.org/wiki/Third_Modi_ministry,
+18,IND,Independents,independent,2024-06-09,2029-12-31,confirmed,,Not counted on either side

@@ -1,113 +1,89 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-export type Sitting = { date: string; url: string; lok_sabha: number };
+const BASE = "/data/site";
 
-export type GapRow = {
-  topic: number;
-  words: string[];
-  government_share: number;
-  opposition_share: number;
-  gap_points: number;
-  government_speech_ids: string[];
-  opposition_speech_ids: string[];
+export type Coverage = {
+  lok_sabha: number; start: number; end: number | null; total: number; hindi_total: number;
+  processed: number; hindi_processed: number; status: "not_loaded" | "partial" | "complete";
+  from?: string; to?: string; text?: string; provisional?: boolean; speeches?: number; words?: number;
+  linked?: number; linked_ready?: boolean; sides_ready?: boolean; speeches_per_sitting?: number | null;
+  words_per_sitting?: number | null; written_share?: number | null; government_share?: number | null;
+  needs_review?: number; sitting_ids?: string[];
 };
+export type CoverageFile = { updated: string; lok_sabhas: Coverage[] };
 
-export type SittingRow = {
-  sitting_id: string;
-  date: string;
-  government_share: number | null;
-  government_words: number;
-  opposition_words: number;
-  government_mps: number;
-  opposition_mps: number;
-  government_words_per_mp: number | null;
-  opposition_words_per_mp: number | null;
-  government_speech_ids: string[];
-  opposition_speech_ids: string[];
+/** {sitting id: "3-8,10"}: the speeches a figure was counted from. */
+export type Cited = Record<string, string>;
+export type SittingMap = Record<string, { date: string; url: string; file: string }>;
+
+export type GovOpp = {
+  sittings: { sitting_id: string; date: string; government_share: number | null; government_words: number;
+    opposition_words: number; government_mps: number; opposition_mps: number;
+    government_seqs: string; opposition_seqs: string }[];
+  signature_words: { side: string; rank: number; word: string; z: number; count: number; sitting_ids: string[] }[];
+  party_share: { party: string; mps: number; speeches: number; words: number; share_of_words: number;
+    words_per_mp: number | null; sitting_ids: string[] }[];
 };
-
-export type SigWord = { side: string; rank: number; word: string; z: number; count: number; sitting_ids: string[] };
-export type PartyShare = {
-  party: string; mps: number; speeches: number; words: number;
-  share_of_words: number; words_per_mp: number | null; sitting_ids: string[];
+export type Topic = { topic: number; size: number; words: string[]; government_share: number | null;
+  opposition_share: number | null; speeches_by_sitting: Cited };
+export type Leader = { key: string; name: string; party: string; pm: boolean; office: string; words: number;
+  speeches: number; minister_words: number; speeches_by_sitting: Cited };
+export type MpRow = { key: string; ls: number; name: string; party: string; seat: string | null; words: number };
+export type MpFile = { shards: number; mps: MpRow[] };
+export type MpProfile = { key: string; name: string; party: string; constituency: string | null; state: string | null;
+  words: number; speeches: number; sittings: number; by_year: Record<string, number>; speeches_by_sitting: Cited;
+  longest: { id: string; title: string | null; words: number }[] };
+export type WordsFile = {
+  years: { year: number; tokens: [number, number, number]; lok_sabhas: number[]; provisional: boolean; partial: boolean }[];
+  words: { w: string; n: [number, number, number][] }[];
 };
+export type WordSittings = { sitting_ids: string[]; bits: Record<string, string> };
 
-export type LokSabha = {
-  provisional: boolean;
-  sittings: SittingRow[];
-  signature_words: SigWord[];
-  party_share: PartyShare[];
-  topic_gap: GapRow[];
-};
-
-export type GovOpp = { note: string; lok_sabhas: Record<string, LokSabha>; sittings: Record<string, Sitting> };
-
-export type SpeechItem = {
-  speech_id: string; sitting_id: string; date: string; title: string | null;
-  words: number; url: string; topic: number | null;
-};
-
-export type Mp = {
-  key: string; lok_sabha: number; name: string; party: string;
-  constituency: string | null; state: string | null; words: number; speeches: number;
-  sittings: number; provisional: boolean; speech_ids: string[]; speech_list: SpeechItem[];
-  topics: { topic: number; words: number; label_words: string[] }[];
-};
-
-export function useJson<T>(path: string): { data: T | null; error: string | null } {
-  const [data, setData] = useState<T | null>(null);
+/** Site JSON. Fetched again when the tab is reopened, so newly processed sittings appear. */
+export function useJson<T>(file: string | null): { data: T | null; error: string | null } {
+  const [got, setGot] = useState<{ file: string; data: T } | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [tick, setTick] = useState(0);
   useEffect(() => {
-    fetch(path)
+    const seen = () => { if (!document.hidden) setTick((t) => t + 1); };
+    document.addEventListener("visibilitychange", seen);
+    return () => document.removeEventListener("visibilitychange", seen);
+  }, []);
+  useEffect(() => {
+    if (!file) return;
+    let live = true;
+    fetch(`${BASE}/${file}`)
       .then((r) => {
-        if (!r.ok) throw new Error(`Could not load ${path} (HTTP ${r.status}). Run atlas export.`);
+        if (!r.ok) throw new Error(`Could not load ${file} (HTTP ${r.status}). Run: atlas publish-site`);
         return r.json();
       })
-      .then(setData)
-      .catch((e: Error) => setError(e.message));
-  }, [path]);
-  return { data, error };
+      .then((data: T) => { if (live) { setGot({ file, data }); setError(null); } })
+      .catch((e: Error) => { if (live) setError(e.message); });
+    return () => { live = false; };
+  }, [file, tick]);
+  return { data: got && got.file === file ? got.data : null, error };
+}
+
+/** Width of an element, so charts are drawn at real size on phones too. */
+export function useWidth<E extends HTMLElement>() {
+  const ref = useRef<E>(null);
+  const [width, setWidth] = useState(720);
+  useEffect(() => {
+    if (!ref.current) return;
+    const o = new ResizeObserver(([e]) => setWidth(Math.max(260, e.contentRect.width)));
+    o.observe(ref.current);
+    return () => o.disconnect();
+  }, []);
+  return { ref, width };
 }
 
 export const nf = new Intl.NumberFormat("en-IN");
-export const pct = (v: number) => `${(v * 100).toFixed(1)}%`;
-export const lsName = (n: number) => (n === 3 ? "3rd Lok Sabha (1962–66 sample)" : "16th Lok Sabha (2014–19 sample)");
-
-export type Sittings = { note: string; sittings: Record<string, Sitting> };
-
-export type Topic = {
-  topic: number; size: number; words: string[];
-  government_share: number | null; opposition_share: number | null; gap_points: number | null;
-  speech_ids: string[]; sitting_ids: string[];
-};
-export type TopicsFile = { note: string; lok_sabha: number; topics: Topic[] };
-
-export type WordYear = { year: string; lok_sabha: number; provisional: boolean; tokens: [number, number] };
-export type WordRow = { w: string; n: [number, number][]; s: number[] };
-export type WordsFile = { note: string; years: WordYear[]; sitting_ids: string[]; words: WordRow[] };
-
-export type Leader = {
-  lok_sabha: number; key: string; name: string; party: string | null; pm: boolean; office: string;
-  words: number; speeches: number; minister_words: number; speech_ids: string[]; sitting_ids: string[];
-};
-export type LeadersFile = { note: string; lok_sabhas: Record<string, Leader[]> };
-
-export type Finding = {
-  kind: "gov_share" | "topic_gap" | "leader"; href: string;
-  values: Record<string, unknown>; sitting_ids?: string[]; speech_ids?: string[];
-};
-export type HomeFile = { note: string; findings: Finding[] };
-
+export const pct = (v: number, digits = 1) => `${(v * 100).toFixed(digits)}%`;
+export const ordinal = (n: number) => `${n}${n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"}`;
+export const lsOf = (sittingId: string) => Number(sittingId.slice(2, 4));
+export const dateOf = (sittingId: string) => sittingId.slice(5);
 export const sittingOfSpeech = (speechId: string) => speechId.split("-").slice(0, 4).join("-");
-
-export function SittingLinks({ ids, sittings }: { ids: string[]; sittings: Record<string, Sitting> }) {
-  return (
-    <div className="ids">
-      {ids.map((id) => (
-        <a key={id} href={sittings[id]?.url} target="_blank" rel="noreferrer">{sittings[id]?.date ?? id}</a>
-      ))}
-    </div>
-  );
-}
+export const partyName = (p: string) => (p === "UNVERIFIED" ? "party at the time not verified" : p);
+export const years = (c: Coverage) => `${c.start}–${c.end ? String(c.end).slice(2) : "now"}`;

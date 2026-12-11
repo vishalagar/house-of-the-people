@@ -10,7 +10,8 @@ from atlas.link.tcpd import PARTY_SAME
 
 # Codes beyond the spelling map in atlas.link.tcpd, needed to join to party_status.
 EXTRA = {"blsp": "RLSP", "rlsp": "RLSP", "npep": "NPP", "cong(i)": "INC", "congress (i)": "INC",
-         "jd(u)": "JD(U)", "ad": "AD", "apna dal": "AD", "independent": "IND"}
+         "jd(u)": "JD(U)", "ad": "AD", "adal": "AD", "apna dal (s)": "AD", "ljsp(rv)": "LJP",
+         "ajsu": "AJSUP", "ham (s)": "HAM", "apna dal": "AD", "independent": "IND"}
 UNVERIFIED = "UNVERIFIED"  # member's party at the time is not known from TCPD or term data
 
 

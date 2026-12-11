@@ -17,6 +17,7 @@ import pyarrow.parquet as pq
 
 from atlas.aggregate.logodds import counts, log_odds
 from atlas.enrich.parties import canonical, load_status, side_on
+from atlas.enrich.stage import PROVISIONAL_LOK_SABHAS
 
 TOP_WORDS = 25
 # Papers laid on the Table and cut motions are procedure, not debate: left out of word counts.
@@ -49,7 +50,7 @@ QUALIFY row_number() OVER (PARTITION BY lok_sabha ORDER BY sum(word_count) DESC)
 def seats(members: Path) -> dict[tuple[int, str], int]:
     """MPs per (Lok Sabha, party) from TCPD-matched seats."""
     rows = duckdb.execute(
-        "SELECT lok_sabha, party FROM read_parquet($m) WHERE source = 'tcpd'",
+        "SELECT lok_sabha, party FROM read_parquet($m) WHERE source IN ('tcpd', 'sansad_roster')",
         {"m": str(members)}).fetchall()
     return Counter((ls, canonical(p)) for ls, p in rows)
 
@@ -104,7 +105,7 @@ def gov_opp_by_sitting(f: Path, members: Path, status_path: Path) -> list[dict[s
 def signature_words(f: Path) -> list[dict[str, Any]]:
     """Top words per side per Lok Sabha (English speeches only), with sitting ids."""
     rows = duckdb.execute(
-        "SELECT lok_sabha, side, sitting_id, text, provisional FROM read_parquet($f) "
+        "SELECT lok_sabha, side, sitting_id, lower(text), provisional FROM read_parquet($f) "
         "WHERE side IN ('government', 'opposition') AND language = 'en' "
         "AND NOT regexp_matches(text, $procedural, 'i')",
         {"f": str(f), "procedural": PROCEDURAL}).fetchall()
@@ -117,10 +118,10 @@ def signature_words(f: Path) -> list[dict[str, Any]]:
             best = sorted(z, key=lambda w: sign * z[w], reverse=True)[:TOP_WORDS]
             for rank, w in enumerate(best, 1):
                 sittings = sorted({r[2] for r in rows if r[0] == ls and r[1] == side
-                                   and w in r[3].lower()})
+                                   and w in r[3]})
                 out.append({"lok_sabha": ls, "side": side, "rank": rank, "word": w,
                             "z": round(sign * z[w], 2), "count": c[w],
-                            "sitting_ids": sittings, "provisional": ls == 3})
+                            "sitting_ids": sittings, "provisional": ls in PROVISIONAL_LOK_SABHAS})
     return out
 
 

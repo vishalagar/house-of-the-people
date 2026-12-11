@@ -17,11 +17,13 @@ import pyarrow.parquet as pq
 
 from atlas.enrich.parties import UNVERIFIED, canonical, load_status, side_on
 
-PROVISIONAL_LOK_SABHAS = frozenset({3})  # OCR layer, re-OCR pending
+PROVISIONAL_LOK_SABHAS = frozenset(range(1, 15))  # scanned volumes read by OCR
 
 SQL = """
 WITH words AS (
-  SELECT sitting_id, file_id, sum(word_count) AS w
+  SELECT sitting_id, file_id, sum(word_count)
+         -- an "_english" file is the translated edition: use it only without a full original
+         * (CASE WHEN any_value(file_name) ILIKE '%english%' THEN 0.5 ELSE 1 END) AS w
   FROM read_parquet($speeches) WHERE collection = 'original' GROUP BY ALL
 ), kept AS (
   SELECT sitting_id, arg_max(file_id, w) AS file_id FROM words GROUP BY sitting_id
@@ -42,8 +44,8 @@ def party_of(row: dict[str, Any]) -> tuple[str, str]:
     """(party, source): TCPD seat party for MPs, the term's party for Rajya Sabha ministers."""
     if row["rs_member_id"]:
         return canonical(row["member_party"]), "rajya_sabha_term"
-    if row["member_id"] is not None and row["ls_party_source"] == "tcpd":
-        return canonical(row["ls_party"]), "tcpd"
+    if row["member_id"] is not None and row["ls_party_source"] in ("tcpd", "sansad_roster"):
+        return canonical(row["ls_party"]), row["ls_party_source"]
     if row["member_id"] is not None:
         return UNVERIFIED, "sansad_latest_only"
     return UNVERIFIED, "unlinked"

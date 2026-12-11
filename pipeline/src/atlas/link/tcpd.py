@@ -43,7 +43,7 @@ class SeatParty:
     state: str
     by_election: bool
     confidence: float
-    source: str  # tcpd | sansad_latest
+    source: str  # tcpd | sansad_latest | sansad_roster
 
 
 # sansad.in gives today's state; TCPD the state at that election. Roster state -> TCPD states.
@@ -118,6 +118,9 @@ def _find(m: Member, winners: Sequence[Winner], pool: Sequence[Candidate]
 
 def assign(roster: Sequence[Member], winners: Iterable[Winner]) -> list[SeatParty]:
     """Match each roster member to a winner of the same Lok Sabha in the same state."""
+    winners = list(winners)
+    # A Lok Sabha TCPD does not cover yet (the 18th): the roster's own party is the party held.
+    unmatched = "sansad_latest" if winners else "sansad_roster"
     by_state: dict[str, list[Winner]] = defaultdict(list)
     for w in winners:
         by_state[w.state].append(w)
@@ -139,5 +142,5 @@ def assign(roster: Sequence[Member], winners: Iterable[Winner]) -> list[SeatPart
                                  w.by_election, confidence, "tcpd"))
         else:
             out.append(SeatParty(m.member_id, m.lok_sabha, m.party, m.constituency,
-                                 state_key(m.state), False, 0.0, "sansad_latest"))
+                                 state_key(m.state), False, 0.0, unmatched))
     return out
