@@ -54,3 +54,14 @@ def test_party_dates_do_not_overlap():
     for spans in seen.values():
         spans.sort()
         assert all(a[1] < b[0] for a, b in pairwise(spans))
+
+
+def test_ministers_count_only_while_in_office():
+    from atlas.link.cabinet import Post
+    from atlas.publish.site import in_office
+
+    held = {"A": [Post("A", "Finance", "CM", "2014-05-26", "2017-09-03", "Lok Sabha", 16)]}
+    row = {"cabinet_name": "A", "first": "2014-07-01", "last": "2017-08-01"}
+    assert in_office(row, "2014-06-05", held) and not in_office(row, "2018-01-01", held)
+    early = {"cabinet_name": None, "first": "1962-04-21", "last": "1964-05-01"}
+    assert in_office(early, "1963-01-01", held) and not in_office(early, "1965-01-01", held)

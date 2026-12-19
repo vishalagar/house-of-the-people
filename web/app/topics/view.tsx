@@ -26,8 +26,8 @@ export default function TopicsView() {
         <div className="grid2">
           <div className="card bars">
             <h3>By number of speeches</h3>
-            {rows.map((t) => (
-              <button key={t.topic} className="row bar" onClick={() => setPick(t.topic)} aria-pressed={t.topic === chosen.topic}>
+            {rows.map((t, i) => (
+              <button key={t.topic} className={`row bar${i ? "" : " top"}`} onClick={() => setPick(t.topic)} aria-pressed={t.topic === chosen.topic}>
                 <span>{t.words.slice(0, 3).join(", ")}</span><span className="t"><i style={{ width: `${(t.size / max) * 100}%` }} /></span><span className="v">{nf.format(t.size)}</span>
               </button>
             ))}

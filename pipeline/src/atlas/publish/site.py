@@ -20,6 +20,8 @@ import pyarrow.parquet as pq
 
 from atlas.enrich.parties import load_status
 from atlas.enrich.stage import PROVISIONAL_LOK_SABHAS
+from atlas.link.cabinet import CABINET_FILE, CABINET_YEARS, Post, active, load_cabinet
+from atlas.publish import story
 from atlas.publish.workspace import loaded, workspace
 
 LOK_SABHAS = range(1, 19)
@@ -157,24 +159,39 @@ def gov_opp(ws: Path) -> dict[str, Any]:
 LEADER_SQL = r"""
 WITH obs AS (
   SELECT e.member_key, bool_or(m.title ILIKE '%the prime minister%') AS pm,
+         mode(m.cabinet_name::VARCHAR) AS cabinet_name, min(e.date) AS first, max(e.date) AS last,
          mode(coalesce(m.portfolios::VARCHAR, m.title)) AS office
   FROM read_parquet($m) m JOIN read_parquet($e) e USING (speech_id)
   WHERE e.member_key IS NOT NULL GROUP BY ALL)
-SELECT o.member_key AS key, mode(regexp_replace(e.member_name, '^(Shri|Smt|Shrimati|Dr|Prof)\.? ', '')) AS name, mode(e.party) AS party, o.pm,
-       left(coalesce(o.office, ''), 90) AS office, sum(e.word_count)::BIGINT AS words,
-       count(*)::INT AS speeches,
-       sum(CASE WHEN e.role = 'minister' THEN e.word_count ELSE 0 END)::BIGINT AS minister_words,
-       list(e.speech_id) AS speech_ids
+SELECT o.member_key AS key, o.pm, o.cabinet_name, o.first, o.last, left(coalesce(o.office, ''), 90) AS office,
+       mode(regexp_replace(e.member_name, '^(Shri|Smt|Shrimati|Dr|Prof)\\.? ', '')) AS name, mode(e.party) AS party,
+       list({'id': e.speech_id, 'date': e.date, 'words': e.word_count}) AS speeches
 FROM obs o JOIN read_parquet($e) e ON e.member_key = o.member_key AND e.role IN ('member', 'minister')
-GROUP BY o.member_key, o.pm, o.office ORDER BY words DESC LIMIT $n
+GROUP BY ALL
 """
 
 
-def leaders(ws: Path) -> list[dict[str, Any]]:
-    data = rows(LEADER_SQL, m=str(ws / "ministers_observed.parquet"),
-                e=str(ws / "speeches_enriched.parquet"), n=LEADERS)
-    return [{**{k: v for k, v in r.items() if k != "speech_ids"},
-             "speeches_by_sitting": compact(r["speech_ids"])} for r in data]
+def in_office(row: dict[str, Any], day: str, held: dict[str, list[Post]]) -> bool:
+    """Was this person a minister that day? By the TCPD appointment dates where they reach;
+    otherwise between the first and last day the record gives them a minister's title."""
+    if CABINET_YEARS[0] <= int(day[:4]) <= CABINET_YEARS[1] and row["cabinet_name"] in held:
+        return bool(active(held[row["cabinet_name"]], day))
+    return row["first"] <= day <= row["last"]
+
+
+def leaders(ws: Path, raw: Path, ls: int) -> list[dict[str, Any]]:
+    """Ministers by every word they spoke while in office, whatever label the record printed."""
+    held: dict[str, list[Post]] = defaultdict(list)
+    path = raw / "tcpd" / CABINET_FILE
+    for post in load_cabinet(path, {ls}) if path.exists() else []:
+        held[post.name].append(post)
+    out = []
+    for r in rows(LEADER_SQL, m=str(ws / "ministers_observed.parquet"), e=str(ws / "speeches_enriched.parquet")):
+        mine = [s for s in r["speeches"] if in_office(r, s["date"], held)]
+        out.append({**{k: r[k] for k in ("key", "name", "party", "pm", "office")},
+                    "words": sum(s["words"] for s in mine), "speeches": len(mine),
+                    "speeches_by_sitting": compact(s["id"] for s in mine)})
+    return sorted(out, key=lambda r: -r["words"])[:LEADERS]
 
 
 MP_SQL = r"""
@@ -195,9 +212,27 @@ def shard(key: str) -> int:
     return sum(key.encode()) % MP_SHARDS
 
 
+def mp_topics(ws: Path) -> dict[str, list[dict[str, Any]]]:
+    """Words each MP spoke per subject topic, largest first."""
+    path, names = ws / "speech_topics.parquet", story.subject_topics(ws.parent.parent)
+    out: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    if path.exists() and names:
+        for r in rows("WITH m AS (SELECT e.member_key AS key, t.topic, sum(e.word_count)::BIGINT AS words, "
+                      "list(e.speech_id) AS ids "
+                      "FROM read_parquet($t) t JOIN read_parquet($e) e USING (speech_id) "
+                      "WHERE e.member_key IS NOT NULL AND list_contains($k, t.topic) GROUP BY 1, 2) "
+                      "SELECT * FROM m QUALIFY row_number() OVER (PARTITION BY key ORDER BY words DESC) <= 6 "
+                      "ORDER BY words DESC", k=list(names), t=str(path),
+                      e=str(ws / "speeches_enriched.parquet")):
+            out[r["key"]].append({"words": names[r["topic"]][:3], "n": r["words"],
+                                  "speeches_by_sitting": compact(r["ids"])})
+    return out
+
+
 def mps(ws: Path, ls: int) -> tuple[list[dict[str, Any]], dict[int, dict[str, Any]]]:
     """(search index rows, full profiles by shard)."""
     index, shards = [], defaultdict(dict)
+    signature, topic = story.signatures(ws), mp_topics(ws)
     for r in rows(MP_SQL, e=str(ws / "speeches_enriched.parquet"),
                   m=str(ws / "members_ls.parquet"), n=MP_SPEECHES):
         years: dict[str, int] = defaultdict(int)
@@ -209,22 +244,22 @@ def mps(ws: Path, ls: int) -> tuple[list[dict[str, Any]], dict[int, dict[str, An
             **{k: r[k] for k in ("key", "name", "party", "constituency", "state", "words",
                                  "speeches", "sittings")},
             "by_year": dict(sorted(years.items())), "speeches_by_sitting": compact(r["ids"]),
-            "longest": r["longest"]}
+            "longest": r["longest"], "signature": signature.get(r["key"], []),
+            "topics": topic.get(r["key"], [])}
     return index, dict(shards)
 
 
 def topics(ws: Path) -> list[dict[str, Any]] | None:
     """Per topic: size and each side's share of its own words (needs `atlas topics`)."""
-    path, names = ws / "speech_topics.parquet", ws.parent.parent / "topic_model" / "topics.json"
-    if not (path.exists() and names.exists()):
+    path, words = ws / "speech_topics.parquet", story.subject_topics(ws.parent.parent)
+    if not (path.exists() and words):
         return None
-    words = {t["topic"]: t["words"] for t in json.loads(names.read_text())}
     data = rows("SELECT t.topic, count(*)::INT AS size, list(e.speech_id) AS ids, "
                 "coalesce(sum(e.word_count) FILTER (e.side = 'government'), 0)::BIGINT AS g, "
                 "coalesce(sum(e.word_count) FILTER (e.side = 'opposition'), 0)::BIGINT AS o "
                 "FROM read_parquet($t) t JOIN read_parquet($e) e USING (speech_id) "
-                "WHERE t.topic >= 0 GROUP BY 1 ORDER BY size DESC",
-                t=str(path), e=str(ws / "speeches_enriched.parquet"))
+                "WHERE list_contains($k, t.topic) GROUP BY 1 ORDER BY size DESC",
+                k=list(words), t=str(path), e=str(ws / "speeches_enriched.parquet"))
     g, o = sum(r["g"] for r in data), sum(r["o"] for r in data)
     return [{"topic": r["topic"], "size": r["size"], "words": words[r["topic"]],
              "government_share": round(r["g"] / g, 4) if g else None,
@@ -277,7 +312,7 @@ def publish_ls(interim: Path, out: Path, ls: int) -> None:
     ws, d = workspace(interim, ls), out / f"ls{ls}"
     write(d / "sittings.json", sittings(ws))
     write(d / "gov_opp.json", gov_opp(ws))
-    write(d / "leaders.json", leaders(ws))
+    write(d / "leaders.json", leaders(ws, interim.parent / "raw", ls))
     write(d / "topics.json", topics(ws))
     index, shards = mps(ws, ls)
     for k in range(MP_SHARDS):
@@ -291,6 +326,12 @@ def publish_shared(raw: Path, interim: Path, status: Path, out: Path) -> None:
     ready = [c["lok_sabha"] for c in cover if c["status"] != "not_loaded"]
     index = [m for ls in ready for m in json.loads((workspace(interim, ls) / "mp_index.json").read_text())]
     write(out / "mps.json", {"shards": MP_SHARDS, "mps": index})
+    topic_names = story.subject_topics(interim)
+    data = story.topic_words(interim, ready, topic_names)
+    flow = story.river(data, topic_names)
+    drawn = {t["topic"] for t in flow["topics"]} if flow else set()
+    write(out / "story.json", {"years": story.trends(interim, ready), "river": flow,
+                               "chapters": story.chapters(interim, ready, data, topic_names, drawn)})
     head, where = words(interim, cover)
     write(out / "words.json", head)
     write(out / "word_sittings.json", where)

@@ -29,12 +29,13 @@ export type GovOpp = {
 export type Topic = { topic: number; size: number; words: string[]; government_share: number | null;
   opposition_share: number | null; speeches_by_sitting: Cited };
 export type Leader = { key: string; name: string; party: string; pm: boolean; office: string; words: number;
-  speeches: number; minister_words: number; speeches_by_sitting: Cited };
+  speeches: number; speeches_by_sitting: Cited };
 export type MpRow = { key: string; ls: number; name: string; party: string; seat: string | null; words: number };
 export type MpFile = { shards: number; mps: MpRow[] };
 export type MpProfile = { key: string; name: string; party: string; constituency: string | null; state: string | null;
   words: number; speeches: number; sittings: number; by_year: Record<string, number>; speeches_by_sitting: Cited;
-  longest: { id: string; title: string | null; words: number }[] };
+  longest: { id: string; title: string | null; words: number }[];
+  signature: { w: string; z: number; n: number }[]; topics: { words: string[]; n: number; speeches_by_sitting: Cited }[] };
 export type WordsFile = {
   years: { year: number; english: [number, number, number]; hindi: [number, number, number]; lok_sabhas: number[]; provisional: boolean; partial: boolean }[];
   words: { w: string; n: [number, number, number][] }[];
@@ -79,6 +80,9 @@ export function useWidth<E extends HTMLElement>() {
   return { ref, width };
 }
 
+/** Which file of a Lok Sabha holds an MP's profile. */
+export const shardOf = (key: string, n: number) => [...new TextEncoder().encode(key)].reduce((a, b) => a + b, 0) % n;
+
 export const nf = new Intl.NumberFormat("en-IN");
 export const pct = (v: number, digits = 1) => `${(v * 100).toFixed(digits)}%`;
 export const ordinal = (n: number) => `${n}${n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"}`;
@@ -87,3 +91,10 @@ export const dateOf = (sittingId: string) => sittingId.slice(5);
 export const sittingOfSpeech = (speechId: string) => speechId.split("-").slice(0, 4).join("-");
 export const partyName = (p: string) => (p === "UNVERIFIED" ? "party at the time not verified" : p);
 export const years = (c: Coverage) => `${c.start}–${c.end ? String(c.end).slice(2) : "now"}`;
+
+export type Quote = { text: string; speech_id: string; sitting_id: string; date: string; name: string; url: string };
+export type Story = {
+  years: { year: number; speeches: number; words: number; government_share: number | null; sitting_ids: string[] }[];
+  river: { years: number[]; topics: { topic: number; words: string[]; share: number[]; sitting_ids: string[][] }[] } | null;
+  chapters: { lok_sabha: number; topic?: number; words?: string[]; share?: number; usual?: number; quote?: Quote | null }[];
+};

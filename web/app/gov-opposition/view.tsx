@@ -1,8 +1,9 @@
 "use client";
 
-import { GovOpp, nf, ordinal, partyName, pct, useJson, useWidth } from "../lib/data";
-import { EraNote, EraPicker, NotLinked, Sources, Status, useEra } from "../ui/common";
+import { Coverage, GovOpp, Topic, nf, ordinal, partyName, pct, useJson, useWidth, years } from "../lib/data";
+import { EraNote, NotLinked, Sources, Status, useEra } from "../ui/common";
 import { useState } from "react";
+import { ChartCard, DataTable } from "../ui/timechart";
 
 function Shares({ rows, picked, onPick }: { rows: GovOpp["sittings"]; picked: string | null; onPick: (id: string) => void }) {
   const { ref, width } = useWidth<HTMLDivElement>();
@@ -27,9 +28,48 @@ function Shares({ rows, picked, onPick }: { rows: GovOpp["sittings"]; picked: st
   );
 }
 
+const points = (t: Topic) => ((t.opposition_share ?? 0) - (t.government_share ?? 0)) * 100;
+const name = (t: Topic) => t.words.slice(0, 3).join(", ");
+const signed = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}`;
+
+/** Topics by how much more of its own words one side spent on them. */
+function Gaps({ topics }: { topics: Topic[] }) {
+  const [open, setOpen] = useState<number | null>(null);
+  const rows = [...topics].sort((a, b) => points(a) - points(b));
+  const max = Math.max(...rows.map((t) => Math.abs(points(t))), 0.1);
+  const t = rows.find((x) => x.topic === open);
+  return (
+    <>
+      <div className="divhead"><span /><span>← Government spent more on it</span><span>Opposition spent more on it →</span><span>Gap</span></div>
+      {rows.map((r) => {
+        const g = points(r);
+        return (
+          <button key={r.topic} className="div" aria-pressed={open === r.topic} onClick={() => setOpen(open === r.topic ? null : r.topic)}
+            title={`Government ${pct(r.government_share ?? 0)}, opposition ${pct(r.opposition_share ?? 0)} of its own words`}>
+            <span>{name(r)}</span><span className="l">{g < 0 && <i style={{ width: `${(-g / max) * 100}%` }} />}</span>
+            <span className="r">{g > 0 && <i style={{ width: `${(g / max) * 100}%` }} />}</span><span className="v">{signed(g)}</span>
+          </button>
+        );
+      })}
+      {t && <div style={{ marginTop: 12 }}><b>{name(t)}</b>: {pct(t.government_share ?? 0)} of government words, {pct(t.opposition_share ?? 0)} of opposition words, {nf.format(t.size)} speeches<Sources key={t.topic} cited={t.speeches_by_sitting} /></div>}
+    </>
+  );
+}
+
+function Slider({ eras, era, setEra }: { eras: Coverage[]; era: Coverage; setEra: (n: number) => void }) {
+  return (
+    <div>
+      <label className="slider" htmlFor="ls"><span>Lok Sabha</span><b>{ordinal(era.lok_sabha)} ({years(era)}){era.status === "partial" ? `, ${era.processed} of ${era.total} sittings` : ""}</b></label>
+      <input id="ls" type="range" min={0} max={eras.length - 1} value={eras.indexOf(era)} onChange={(e) => setEra(eras[+e.target.value].lok_sabha)} aria-valuetext={`${ordinal(era.lok_sabha)} Lok Sabha`} />
+      <div className="ticks">{eras.map((c) => <button key={c.lok_sabha} onClick={() => setEra(c.lok_sabha)} aria-pressed={c === era}>{ordinal(c.lok_sabha)}</button>)}</div>
+    </div>
+  );
+}
+
 export default function GovOppView() {
   const { coverage, error, era, setEra } = useEra();
   const { data } = useJson<GovOpp>(era?.sides_ready ? `ls${era.lok_sabha}/gov_opp.json` : null);
+  const { data: topics } = useJson<Topic[]>(era?.sides_ready ? `ls${era.lok_sabha}/topics.json` : null);
   const [picked, setPicked] = useState<string | null>(null);
   const [word, setWord] = useState<string | null>(null);
   const [party, setParty] = useState<string | null>(null);
@@ -41,18 +81,29 @@ export default function GovOppView() {
   const parties = [...(data?.party_share ?? [])].filter((p) => p.mps >= 5).sort((a, b) => b.words - a.words).slice(0, 12);
   const chosenWord = sig.find((w) => `${w.side}${w.word}` === word);
   const chosenParty = parties.find((p) => p.party === party);
+  const ranked = [...(topics ?? [])].sort((a, b) => points(a) - points(b));
+  const gov = ranked[0], opp = ranked.at(-1);
+  const title = gov && opp
+    ? `In the ${ordinal(era.lok_sabha)} Lok Sabha, the opposition spent ${points(opp).toFixed(1)} points more of its words on ${name(opp)}; the government led most on ${name(gov)}`
+    : "Government and opposition";
   return (
     <section className="wrap stack">
       <div>
-        <h1>{era.government_share != null ? `Government MPs spoke ${pct(era.government_share)} of party words in the ${ordinal(era.lok_sabha)} Lok Sabha` : "Government and opposition"}</h1>
-        <p className="lede">Share in the middle sitting. Each party’s side is set by the date of the sitting, so a party that changes sides changes here too.</p>
-        <div style={{ marginTop: 14 }}><EraPicker coverage={coverage} era={era} setEra={(n) => { setEra(n); setPicked(null); setWord(null); setParty(null); }} /></div>
+        <h1>{title}</h1>
+        <p className="lede">Each side’s words are counted on their own, so a bigger side does not win by size. A party’s side is set by the date of the sitting.</p>
+        <div className="card" style={{ marginTop: 18 }}><Slider eras={coverage.lok_sabhas.filter((c) => c.status !== "not_loaded")} era={era} setEra={(n) => { setEra(n); setPicked(null); setWord(null); setParty(null); }} /></div>
         <EraNote era={era} />
       </div>
       {!era.sides_ready ? <NotLinked era={era} /> : !data ? <p className="src">Loading…</p> : (
         <>
+          {ranked.length > 0 && (
+            <ChartCard title="Share of each side’s own words, by topic" note="English speeches of 50 words or more, gap in percentage points. Click a topic for its sittings."
+              table={<DataTable head={["Topic", "Government", "Opposition", "Gap (points)"]} rows={ranked.map((t) => [name(t), pct(t.government_share ?? 0), pct(t.opposition_share ?? 0), signed(points(t))])} />}>
+              <Gaps key={era.lok_sabha} topics={ranked} />
+            </ChartCard>
+          )}
           <div className="card">
-            <div className="cardhead"><h3>Every sitting, oldest to newest</h3>
+            <div className="cardhead"><h3>Government MPs spoke {pct(era.government_share ?? 0, 0)} of party words in the middle sitting</h3>
               <div className="legend"><span><i style={{ background: "var(--opp)", height: 12 }} />opposition</span><span><i style={{ background: "var(--gov)", height: 12 }} />government</span></div></div>
             <Shares rows={rows} picked={picked} onPick={setPicked} />
             {sit && <p className="src"><b>{sit.date}</b>: government {nf.format(sit.government_words)} words (speeches {sit.government_seqs || "none"}); opposition {nf.format(sit.opposition_words)} words (speeches {sit.opposition_seqs || "none"}). <Sources ids={[sit.sitting_id]} /></p>}

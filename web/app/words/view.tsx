@@ -1,11 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { WordSittings, WordsFile, dateOf, nf, useJson, useWidth } from "../lib/data";
+import { CoverageFile, WordSittings, WordsFile, dateOf, nf, useJson } from "../lib/data";
 import { Sources, Status } from "../ui/common";
+import { ChartCard, DataTable, TimeChart } from "../ui/timechart";
 
-const COLORS = ["var(--acc)", "var(--gov)", "var(--opp)"];
-const START = ["farmers", "pakistan", "water"];
+const COLORS = ["var(--acc)", "var(--gov)", "var(--opp)", "var(--c4)", "var(--mute)"];
+const START = ["farmers", "pakistan", "water", "unemployment"];
 const SIDES = ["Everyone", "Government", "Opposition"] as const;
 type Row = WordsFile["words"][number];
 type Year = WordsFile["years"][number];
@@ -18,59 +19,6 @@ const rate = (r: Row, y: Year, i: number, side: number) => {
   return size >= MIN_TEXT ? (r.n[i][side] / size) * 10000 : null;
 };
 
-/** Runs of consecutive years; a break in the run is a gap in what is processed. */
-function runsOf(ys: Year[]): number[][] {
-  const out: number[][] = [];
-  ys.forEach((y, i) => {
-    if (i && y.year === ys[i - 1].year + 1) out[out.length - 1].push(i);
-    else out.push([i]);
-  });
-  return out;
-}
-
-function Chart({ ys, rows, side, year, onYear }: { ys: Year[]; rows: Row[]; side: number; year: number | null; onYear: (y: number) => void }) {
-  const { ref, width: W } = useWidth<HTMLDivElement>();
-  const H = 280, L = 8, R = 14, T = 26, B = 34;
-  const first = ys[0].year, last = ys[ys.length - 1].year;
-  const x = (y: number) => L + 10 + ((y - first) / Math.max(last - first, 1)) * (W - L - R - 20);
-  const max = Math.max(0.1, ...rows.flatMap((r) => ys.map((y, i) => rate(r, y, i, side) ?? 0)));
-  const y = (v: number) => H - B - (v / max) * (H - B - T);
-  const runs = runsOf(ys);
-  const step = W < 500 ? 10 : 5;
-  return (
-    <div ref={ref}>
-      <svg width={W} height={H} style={{ display: "block", maxWidth: "100%" }} role="img" aria-label={`Uses per 10,000 words by year: ${rows.map((r) => r.w).join(", ")}`}>
-        {runs.slice(1).map((run, k) => {
-          const a = x(ys[runs[k][runs[k].length - 1]].year) + 6, b = x(ys[run[0]].year) - 6;
-          return <g key={k}><rect x={a} y={T} width={Math.max(0, b - a)} height={H - B - T} fill="var(--band)" />
-            {b - a > 90 && <text x={(a + b) / 2} y={(H - B + T) / 2} textAnchor="middle" fontSize="12" fill="var(--mute)">not processed yet</text>}</g>;
-        })}
-        <line x1={L} x2={W - R} y1={H - B} y2={H - B} stroke="var(--ink)" />
-        <text x={L} y={14} fontSize="12" fill="var(--mute)">top of chart: {max.toFixed(1)} uses per 10,000 words</text>
-        {Array.from({ length: last - first + 1 }, (_, i) => first + i).filter((v) => v % step === 0).map((v) => (
-          <text key={v} x={x(v)} y={H - B + 18} fontSize="12" textAnchor="middle" fill="var(--mute)">{v}</text>
-        ))}
-        {year && <line x1={x(year)} x2={x(year)} y1={T} y2={H - B} stroke="var(--s4)" strokeDasharray="3 3" />}
-        {rows.map((r, k) => runs.map((run) => (
-          <path key={r.w + run[0]} fill="none" stroke={COLORS[k]} strokeWidth={2.5}
-            d={run.filter((i) => rate(r, ys[i], i, side) !== null).map((i, j) => `${j ? "L" : "M"}${x(ys[i].year)},${y(rate(r, ys[i], i, side)!)}`).join("")} />
-        )))}
-        {rows.map((r, k) => ys.map((yr, i) => {
-          const v = rate(r, yr, i, side);
-          return v === null ? null : (
-            <circle key={r.w + yr.year} cx={x(yr.year)} cy={y(v)} r={4} fill={yr.provisional ? "var(--card)" : COLORS[k]} stroke={COLORS[k]} strokeWidth={2} />
-          );
-        }))}
-        {ys.map((yr, i) => (
-          <rect key={yr.year} x={x(yr.year) - 9} y={T} width={18} height={H - T - 8} fill="transparent" style={{ cursor: "pointer" }} onClick={() => onYear(yr.year)}>
-            <title>{`${yr.year}${yr.partial ? " (part of the year)" : ""}\n${rows.map((r) => `${r.w}: ${(rate(r, yr, i, side) ?? 0).toFixed(2)} per 10,000 words, ${r.n[i][side]} uses`).join("\n")}`}</title>
-          </rect>
-        ))}
-      </svg>
-    </div>
-  );
-}
-
 function sittingsOf(file: WordSittings, word: string): string[] {
   const b = file.bits[word];
   if (!b) return [];
@@ -80,28 +28,36 @@ function sittingsOf(file: WordSittings, word: string): string[] {
 
 export default function WordsView() {
   const { data, error } = useJson<WordsFile>("words.json");
+  const { data: cover } = useJson<CoverageFile>("coverage.json");
   const { data: where } = useJson<WordSittings>("word_sittings.json");
   const [picked, setPicked] = useState<string[]>(START);
   const [query, setQuery] = useState("");
   const [side, setSide] = useState(0);
   const [year, setYear] = useState<number | null>(null);
   const index = useMemo(() => new Map((data?.words ?? []).map((r) => [r.w, r])), [data]);
-  if (!data) return <Status error={error} />;
+  if (!data || !cover) return <Status error={error} />;
   const rows = picked.map((w) => index.get(w)).filter((r): r is Row => !!r);
   const q = query.trim().toLowerCase();
   const matches = q.length > 1 ? data.words.filter((r) => r.w.startsWith(q) && !picked.includes(r.w)).slice(0, 12) : [];
   const add = (w: string) => {
-    if (index.has(w) && !picked.includes(w)) setPicked([...picked, w].slice(-3));
+    if (index.has(w) && !picked.includes(w)) setPicked([...picked, w].slice(-5));
     setQuery("");
   };
+  const ys = data.years;
+  const series = rows.map((r, k) => ({ name: r.w, color: COLORS[k], values: ys.map((y, i) => rate(r, y, i, side)) }));
+  const first = series[0]?.values.reduce<number>((a, v, i) => ((v ?? -1) > (series[0].values[a] ?? -1) ? i : a), 0) ?? 0;
+  const per = (v: number) => v.toFixed(v < 10 ? 1 : 0);
+  const title = rows.length ? `“${rows[0].w}” peaked in ${ys[first].year}, at ${per(series[0].values[first] ?? 0)} uses per 10,000 words` : "Compare how often words are used";
   return (
     <section className="wrap stack">
       <div>
-        <h1>How often a word was said</h1>
-        <p className="lede">Uses per 10,000 words of the same language, spoken by MPs and ministers, {data.years[0].year} to {data.years.at(-1)!.year}. Compare up to three words. Tap a year for its sittings.</p>
+        <h1>{title}</h1>
+        <p className="lede">Uses per 10,000 words of the same language, spoken by MPs and ministers. Compare up to five words, in English or हिन्दी. Click a year for its sittings.</p>
       </div>
-      <div className="card">
-        <div className="cardhead">
+      <ChartCard title={side ? `${SIDES[side]} benches only` : "Everyone in the House"}
+        table={<DataTable head={["Year", ...rows.map((r) => r.w)]} rows={ys.map((y, i) => [y.year, ...series.map((s) => (s.values[i] === null ? "–" : s.values[i]!.toFixed(2)))])} />}
+        note={<>Hollow dots: text read from scans, so provisional. <b>Compare across 2009 with care:</b> before it the record prints many Hindi speeches in English translation, from 2009 it prints them in Hindi. English words are counted against English text and Hindi words against Hindi text, but the speakers behind each are not the same.</>}>
+        <div className="wordbar">
           <form style={{ position: "relative" }} onSubmit={(e) => { e.preventDefault(); add(index.has(q) ? q : matches[0]?.w ?? ""); }}>
             <input className="field" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Add a word, e.g. railway" aria-label="Add a word" autoComplete="off" />
             {q.length > 1 && (
@@ -111,21 +67,18 @@ export default function WordsView() {
               </div>
             )}
           </form>
-          <div className="seg">
-            {SIDES.map((s, i) => <button key={s} className="btn" aria-pressed={i === side} onClick={() => setSide(i)}>{s}</button>)}
-          </div>
+          <div className="seg">{SIDES.map((s, i) => <button key={s} className="btn" aria-pressed={i === side} onClick={() => setSide(i)}>{s}</button>)}</div>
         </div>
-        <div className="seg" style={{ marginBottom: 8 }}>
+        <div className="chips">
           {rows.map((r, k) => (
-            <button key={r.w} className="btn small" onClick={() => setPicked(picked.filter((w) => w !== r.w))} aria-label={`Remove ${r.w}`}>
-              <span style={{ color: COLORS[k] }}>●</span> {r.w} ×
+            <button key={r.w} className="chip" style={{ borderColor: COLORS[k] }} onClick={() => setPicked(picked.filter((w) => w !== r.w))} aria-label={`Remove ${r.w}`}>
+              <i style={{ background: COLORS[k] }} />{r.w} <span>×</span>
             </button>
           ))}
         </div>
-        {rows.length ? <Chart ys={data.years} rows={rows} side={side} year={year} onYear={setYear} /> : <p className="src">Add a word to draw its line.</p>}
-        <p className="src">Hollow dots: text read from scans, so provisional. Shaded: years not processed yet.</p>
-        <p className="src"><b>Compare across 2009 with care.</b> Before 2009 the record prints many Hindi speeches in English translation; from 2009 it prints them in Hindi. English words are counted against English text and Hindi words against Hindi text, but the speakers behind each are not the same.</p>
-      </div>
+        {rows.length ? <TimeChart label={title} years={ys.map((y) => y.year)} series={series} eras={cover.lok_sabhas} format={per} height={400} year={year} onYear={setYear} provisional={ys.map((y) => y.provisional)} />
+          : <p className="src">Add a word to draw its curve.</p>}
+      </ChartCard>
       {rows.length > 0 && (
         <div className="card">
           <div className="cardhead">

@@ -1,49 +1,51 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { MpFile, MpProfile, MpRow, dateOf, nf, ordinal, partyName, sittingOfSpeech, useJson } from "../lib/data";
+import { MpFile, MpProfile, MpRow, nf, ordinal, shardOf, useJson } from "../lib/data";
 import { EraPicker, Sources, Status, useEra } from "../ui/common";
+import { IndexCard, Longest, PersonTopics, Signature, roleOf } from "../ui/person";
 
-const shardOf = (key: string, n: number) => [...new TextEncoder().encode(key)].reduce((a, b) => a + b, 0) % n;
+function useMp(key: string | null, ls: number, shards: number): MpProfile | null {
+  const { data } = useJson<Record<string, MpProfile>>(key ? `ls${ls}/mp-${shardOf(key, shards)}.json` : null);
+  return (key && data?.[key]) || null;
+}
 
-function Profile({ row, shards }: { row: MpRow; shards: number }) {
-  const { data, error } = useJson<Record<string, MpProfile>>(`ls${row.ls}/mp-${shardOf(row.key, shards)}.json`);
-  const mp = data?.[row.key];
-  if (!mp) return <p className="src">{error ?? "Loading…"}</p>;
-  const ys = Object.entries(mp.by_year);
-  const max = Math.max(...ys.map(([, v]) => v), 1);
+function ByYear({ mp, other }: { mp: MpProfile; other: MpProfile | null }) {
+  const ys = [...new Set([...Object.keys(mp.by_year), ...Object.keys(other?.by_year ?? {})])].sort();
+  const max = Math.max(...ys.flatMap((y) => [mp.by_year[y] ?? 0, other?.by_year[y] ?? 0]), 1);
+  const col = (y: string, m: MpProfile, c: string) => (
+    <i key={m.key} title={`${m.name}, ${y}: ${nf.format(m.by_year[y] ?? 0)} words`} style={{ height: `${((m.by_year[y] ?? 0) / max) * 100}%`, background: c }} />
+  );
   return (
     <>
-      <p className="src">{partyName(mp.party)}{mp.constituency ? `, ${mp.constituency}` : row.key.startsWith("RS") ? ", minister from the Rajya Sabha" : ""}</p>
-      <div className="kpis">
-        <div className="stat"><b>{nf.format(mp.words)}</b><span>words</span></div>
-        <div className="stat"><b>{nf.format(mp.speeches)}</b><span>speeches</span></div>
-        <div className="stat"><b>{nf.format(mp.sittings)}</b><span>sittings spoken in</span></div>
-      </div>
-      <h3>Words by year</h3>
-      <div className="bars" style={{ margin: "10px 0 18px" }}>
-        {ys.map(([y, v]) => <div key={y} className="bar top"><span>{y}</span><span className="t"><i style={{ width: `${(v / max) * 100}%` }} /></span><span className="v">{nf.format(v)}</span></div>)}
-      </div>
-      <h3>Longest speeches</h3>
-      <Longest mp={mp} ls={row.ls} />
-      <h3 style={{ marginTop: 18 }}>All sittings spoken in</h3>
-      <Sources cited={mp.speeches_by_sitting} />
+      {other && <div className="legend"><span><i style={{ background: "var(--acc)" }} />{mp.name}</span><span><i style={{ background: "var(--s4)" }} />{other.name}</span></div>}
+      <div className="years">{ys.map((y) => <div key={y}><div>{col(y, mp, "var(--acc)")}{other && col(y, other, "var(--s4)")}</div><span>{y}</span></div>)}</div>
     </>
   );
 }
 
-function Longest({ mp, ls }: { mp: MpProfile; ls: number }) {
-  const { data } = useJson<Record<string, { url: string }>>(`ls${ls}/sittings.json`);
-  return mp.longest.slice(0, 8).map((s) => {
-    const sit = sittingOfSpeech(s.id);
-    return (
-      <div key={s.id} className="speech">
-        <time>{dateOf(sit)}</time>
-        <div>{s.title ?? "Debate title not read"}<small>{nf.format(s.words)} words · speech {Number(s.id.slice(-4))}</small></div>
-        <a href={data?.[sit]?.url} target="_blank" rel="noreferrer">Record ↗</a>
-      </div>
-    );
-  });
+function Profile({ row, peers, shards }: { row: MpRow; peers: MpRow[]; shards: number }) {
+  const [versus, setVersus] = useState("");
+  const { error } = useJson<Record<string, MpProfile>>(`ls${row.ls}/mp-${shardOf(row.key, shards)}.json`);
+  const mp = useMp(row.key, row.ls, shards), other = useMp(versus || null, row.ls, shards);
+  if (!mp) return <p className="src">{error ?? "Loading…"}</p>;
+  return (
+    <div className="stack">
+      <IndexCard mp={mp} other={other} role={`${roleOf(mp)} · ${ordinal(row.ls)} Lok Sabha`}>
+        <label className="src">Compare with{" "}
+          <select className="field" value={versus} onChange={(e) => setVersus(e.target.value)}>
+            <option value="">nobody</option>
+            {peers.filter((p) => p.key !== row.key).map((p) => <option key={p.key} value={p.key}>{p.name}</option>)}
+          </select>
+        </label>
+      </IndexCard>
+      <div className="card"><h3>Words by year</h3><ByYear mp={mp} other={other} /></div>
+      <div className="card"><h3>{mp.topics[0] ? `Spoke most on ${mp.topics[0].words.join(", ")}` : "Topics"}</h3><PersonTopics key={mp.key + row.ls} mp={mp} /></div>
+      {other && <div className="card"><h3>{other.name}: {other.topics[0] ? `most on ${other.topics[0].words.join(", ")}` : "topics"}</h3><PersonTopics key={other.key} mp={other} /></div>}
+      {mp.signature.length > 0 && <div className="card"><h3>“{mp.signature[0].w}” sets them apart the most</h3><Signature mp={mp} /></div>}
+      <div className="card"><h3>Longest speeches</h3><Longest mp={mp} ls={row.ls} /><h3 style={{ marginTop: 18 }}>All sittings spoken in</h3><Sources cited={mp.speeches_by_sitting} /></div>
+    </div>
+  );
 }
 
 export default function MpsView() {
@@ -57,42 +59,45 @@ export default function MpsView() {
     return by;
   }, [data]);
   if (!coverage || !era || !data) return <Status error={error} />;
+  const here = (r: MpRow[]) => r.find((m) => m.ls === era.lok_sabha);
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  const list = words.length
-    ? [...people.values()].filter((r) => words.every((w) => `${r[0].name} ${r.map((m) => m.seat ?? "").join(" ")}`.toLowerCase().includes(w)))
-        .sort((a, b) => b.reduce((s, m) => s + m.words, 0) - a.reduce((s, m) => s + m.words, 0)).slice(0, 30)
-    : [...people.values()].filter((r) => r.some((m) => m.ls === era.lok_sabha))
-        .sort((a, b) => b.find((m) => m.ls === era.lok_sabha)!.words - a.find((m) => m.ls === era.lok_sabha)!.words).slice(0, 30);
+  const total = (r: MpRow[]) => r.reduce((s, m) => s + m.words, 0);
+  const found = words.length
+    ? [...people.values()].filter((r) => words.every((w) => `${r[0].name} ${r.map((m) => m.seat ?? "").join(" ")}`.toLowerCase().includes(w))).sort((a, b) => total(b) - total(a))
+    : [...people.values()].filter(here).sort((a, b) => here(b)!.words - here(a)!.words);
+  const list = found.slice(0, 25);
   const chosen = (key && people.get(key)) || list[0];
-  const row = chosen?.find((m) => m.ls === era.lok_sabha) ?? chosen?.at(-1);
+  const row = chosen && (here(chosen) ?? chosen.at(-1)!);
+  const peers = row ? data.mps.filter((m) => m.ls === row.ls).sort((a, b) => a.name.localeCompare(b.name)) : [];
   return (
     <section className="wrap stack">
       <div>
         <h1>Find an MP</h1>
-        <p className="lede">{nf.format(people.size)} MPs and ministers across {new Set(data.mps.map((m) => m.ls)).size} Lok Sabhas. Search by name or constituency.</p>
-        <input className="field" style={{ marginTop: 14, width: "100%", maxWidth: 420 }} value={q} onChange={(e) => { setQ(e.target.value); setKey(null); }} placeholder="e.g. Sushma, or Amethi" aria-label="Search MPs" />
+        <p className="lede">{nf.format(people.size)} MPs and ministers across {new Set(data.mps.map((m) => m.ls)).size} Lok Sabhas. Search by name or constituency, then compare two.</p>
+        <input className="field search" value={q} onChange={(e) => { setQ(e.target.value); setKey(null); }} placeholder="e.g. Sushma, or Amethi" aria-label="Search MPs" />
         <div style={{ marginTop: 12 }}><EraPicker coverage={coverage} era={era} setEra={(n) => { setEra(n); if (!q) setKey(null); }} /></div>
       </div>
-      <div className="grid2">
-        <div className="card">
-          <h3 style={{ marginBottom: 8 }}>{words.length ? `${list.length} found` : `Most words in the ${ordinal(era.lok_sabha)} Lok Sabha`}</h3>
+      <div className="side">
+        <div className="card people">
+          <h3 style={{ marginBottom: 8 }}>{words.length ? `${found.length} found` : `Most words, ${ordinal(era.lok_sabha)} Lok Sabha`}</h3>
           {list.map((r) => {
-            const m = r.find((x) => x.ls === era.lok_sabha) ?? r[r.length - 1];
+            const m = here(r) ?? r[r.length - 1];
             return (
               <button key={m.key} className="row" aria-pressed={m.key === row?.key} onClick={() => setKey(m.key)}>
-                <b>{m.name}</b> <span className="src">{m.party === "UNVERIFIED" ? "" : `${m.party} · `}{r.map((x) => ordinal(x.ls)).join(", ")} · {nf.format(m.words)} words</span>
+                <b>{m.name}</b><small>{m.party === "UNVERIFIED" ? "" : `${m.party} · `}{nf.format(m.words)} words</small>
               </button>
             );
           })}
-          {!list.length && <p className="src">No MP by that name has spoken in the sittings processed so far.</p>}
+          {!list.length && <p className="src">No MP by that name or seat has spoken in the sittings read so far.</p>}
         </div>
-        {row && chosen && (
-          <div className="card">
-            <h2>{row.name}</h2>
-            <div className="seg" style={{ marginTop: 10 }}>
-              {chosen.map((m) => <button key={m.ls} className="btn small" aria-pressed={m.ls === row.ls} onClick={() => { setKey(m.key); setEra(m.ls); }}>{ordinal(m.ls)} Lok Sabha</button>)}
-            </div>
-            <Profile key={row.key + row.ls} row={row} shards={data.shards} />
+        {row && (
+          <div>
+            {chosen.length > 1 && (
+              <div className="seg" style={{ marginBottom: 12 }}>
+                {chosen.map((m) => <button key={m.ls} className="btn small" aria-pressed={m.ls === row.ls} onClick={() => { setKey(m.key); setEra(m.ls); }}>{ordinal(m.ls)} Lok Sabha</button>)}
+              </div>
+            )}
+            <Profile key={row.key + row.ls} row={row} peers={peers} shards={data.shards} />
           </div>
         )}
       </div>

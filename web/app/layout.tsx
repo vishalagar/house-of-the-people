@@ -22,12 +22,12 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             <Link className="brand" href="/">Parliament <b>Atlas</b></Link>
             <Nav />
           </div>
-          <div className="note">
-            <div className="wrap">
-              <Banner />
-            </div>
-          </div>
         </header>
+        <div className="note">
+          <div className="wrap">
+            <Banner />
+          </div>
+        </div>
         <main>{children}</main>
         <footer>
           <div className="wrap">
