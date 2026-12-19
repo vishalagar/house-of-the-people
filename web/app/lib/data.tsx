@@ -36,7 +36,7 @@ export type MpProfile = { key: string; name: string; party: string; constituency
   words: number; speeches: number; sittings: number; by_year: Record<string, number>; speeches_by_sitting: Cited;
   longest: { id: string; title: string | null; words: number }[] };
 export type WordsFile = {
-  years: { year: number; tokens: [number, number, number]; lok_sabhas: number[]; provisional: boolean; partial: boolean }[];
+  years: { year: number; english: [number, number, number]; hindi: [number, number, number]; lok_sabhas: number[]; provisional: boolean; partial: boolean }[];
   words: { w: string; n: [number, number, number][] }[];
 };
 export type WordSittings = { sitting_ids: string[]; bits: Record<string, string> };

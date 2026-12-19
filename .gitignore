@@ -9,3 +9,6 @@ node_modules/
 .next/
 .env*
 .DS_Store
+
+# Site data: rebuilt by `atlas publish-site` (docs/site/)
+web/public/data/site/

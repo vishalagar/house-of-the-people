@@ -33,7 +33,7 @@ export default function CoveragePage() {
           </tbody>
         </table>
       </div>
-      <p className="src">The main edition prints every speech in the language it was spoken in, and all numbers come from it. The Hindi edition translates the same debates, so it is listed here but not counted twice.</p>
+      <p className="src">All numbers come from the main edition. From 2009 it prints each speech in the language it was spoken in; in the 1999–2009 volumes many Hindi speeches appear in English translation. The Hindi edition prints the same debates again, so it is listed here but not counted twice.</p>
     </section>
   );
 }

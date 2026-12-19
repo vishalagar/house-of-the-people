@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import base64
 import json
-import os
 import statistics
 from collections import defaultdict
 from collections.abc import Iterable
@@ -90,17 +89,23 @@ def coverage_row(raw: Path, interim: Path, status: Path, ls: int) -> dict[str, A
         return {**row, "status": "not_loaded"}
     files = rows("SELECT collection, count(DISTINCT date)::INT AS n, sum(pages)::BIGINT AS pages, "
                  "sum(pages_scan_ocr + pages_scan_reocr)::BIGINT AS scanned, "
-                 "sum(pages_scan_reocr)::BIGINT AS reread, sum(usable_chars)::BIGINT AS chars, "
-                 "sum(chars_written_answers)::BIGINT AS written "
+                 "sum(pages_scan_reocr)::BIGINT AS reread "
                  "FROM read_parquet($f) GROUP BY 1", f=str(ws / "segment_files.parquet"))
     by = {f["collection"]: f for f in files}
-    o = by.get("original", {"n": 0, "pages": 0, "scanned": 0, "reread": 0, "chars": 0, "written": 0})
+    o = by.get("original", {"n": 0, "pages": 0, "scanned": 0, "reread": 0})
     # Per sitting: only speeches by MPs and ministers, one edition of each sitting.
     day = rows("SELECT sitting_id, count(*)::INT AS speeches, sum(word_count)::BIGINT AS words, "
                "sum((member_key IS NOT NULL)::INT)::BIGINT AS linked, "
                "min(date) AS date FROM read_parquet($f) "
                "WHERE role IN ('member', 'minister') GROUP BY 1",
                f=str(ws / "speeches_enriched.parquet"))
+    # Printed questions and answers, whether in their own section or between speeches.
+    printed = rows("SELECT sum(f.usable_chars)::BIGINT AS chars, "
+                   "(sum(f.chars_written_answers) + sum(coalesce(q.n, 0)))::BIGINT AS written "
+                   "FROM read_parquet($f) f JOIN (SELECT file_id, sum(length(replace(text, ' ', ''))) "
+                   "FILTER (role IN ('question', 'answer')) AS n FROM read_parquet($e) GROUP BY 1) q "
+                   "USING (file_id)", f=str(ws / "segment_files.parquet"),
+                   e=str(ws / "speeches_enriched.parquet"))[0]
     share = rows("SELECT government_share, date FROM read_parquet($f)",
                  f=str(ws / "agg_gov_opp_sitting.parquet"))
     speeches = sum(d["speeches"] for d in day)
@@ -119,7 +124,7 @@ def coverage_row(raw: Path, interim: Path, status: Path, ls: int) -> dict[str, A
         "sides_ready": ready and has_status,
         "speeches_per_sitting": median(d["speeches"] for d in day),
         "words_per_sitting": median(d["words"] for d in day),
-        "written_share": round(o["written"] / o["chars"], 4) if o["chars"] else None,
+        "written_share": round(printed["written"] / printed["chars"], 4) if printed["chars"] else None,
         "government_share": median(s["government_share"] for s in share) if ready and has_status else None,
         "needs_review": sum(s.lok_sabha == ls and s.status == "needs_review" for s in load_status(status)),
         "sitting_ids": sorted(d["sitting_id"] for d in day),
@@ -149,13 +154,13 @@ def gov_opp(ws: Path) -> dict[str, Any]:
     return {"sittings": sit, "signature_words": sig, "party_share": party}
 
 
-LEADER_SQL = """
+LEADER_SQL = r"""
 WITH obs AS (
   SELECT e.member_key, bool_or(m.title ILIKE '%the prime minister%') AS pm,
          mode(coalesce(m.portfolios::VARCHAR, m.title)) AS office
   FROM read_parquet($m) m JOIN read_parquet($e) e USING (speech_id)
   WHERE e.member_key IS NOT NULL GROUP BY ALL)
-SELECT o.member_key AS key, any_value(e.member_name) AS name, mode(e.party) AS party, o.pm,
+SELECT o.member_key AS key, mode(regexp_replace(e.member_name, '^(Shri|Smt|Shrimati|Dr|Prof)\.? ', '')) AS name, mode(e.party) AS party, o.pm,
        left(coalesce(o.office, ''), 90) AS office, sum(e.word_count)::BIGINT AS words,
        count(*)::INT AS speeches,
        sum(CASE WHEN e.role = 'minister' THEN e.word_count ELSE 0 END)::BIGINT AS minister_words,
@@ -172,8 +177,8 @@ def leaders(ws: Path) -> list[dict[str, Any]]:
              "speeches_by_sitting": compact(r["speech_ids"])} for r in data]
 
 
-MP_SQL = """
-SELECT e.member_key AS key, any_value(e.member_name) AS name, mode(e.party) AS party,
+MP_SQL = r"""
+SELECT e.member_key AS key, mode(regexp_replace(e.member_name, '^(Shri|Smt|Shrimati|Dr|Prof)\.? ', '')) AS name, mode(e.party) AS party,
        any_value(m.constituency) AS constituency, any_value(m.state) AS state,
        sum(e.word_count)::BIGINT AS words, count(*)::INT AS speeches,
        count(DISTINCT e.sitting_id)::INT AS sittings, list(e.speech_id) AS ids,
@@ -233,8 +238,12 @@ def words(interim: Path, cover: list[dict[str, Any]]) -> tuple[dict[str, Any], d
     files = [str(workspace(interim, ls) / "words.parquet") for ls in by_ls]
     con = duckdb.connect(config={"memory_limit": "1500MB", "threads": 3})
     con.read_parquet(files).create_view("w")
-    years = con.execute("SELECT year, sum(n_all)::BIGINT, sum(n_gov)::BIGINT, sum(n_opp)::BIGINT, "
-                        "list(DISTINCT sitting_id[3:4]::INT) FROM w GROUP BY 1 ORDER BY 1").fetchall()
+    # English and Hindi words are each counted against text in their own language: until 2009 the
+    # record prints Hindi speeches in English translation, afterwards as spoken.
+    size = ", ".join(f"coalesce(sum({c}) FILTER ({t} regexp_matches(word, '^[ -~]+$')), 0)::BIGINT"
+                     for t in ("", "NOT") for c in ("n_all", "n_gov", "n_opp"))
+    years = con.execute(f"SELECT year, {size}, list(DISTINCT sitting_id[3:4]::INT) "
+                        "FROM w GROUP BY 1 ORDER BY 1").fetchall()
     # Each Lok Sabha weighs the same in the choice of words, however much of it is processed.
     ranked = con.execute("""
         WITH c AS (SELECT word, sitting_id[3:4] AS ls, sum(n_all) AS n FROM w GROUP BY ALL),
@@ -256,10 +265,10 @@ def words(interim: Path, cover: list[dict[str, Any]]) -> tuple[dict[str, Any], d
         for w, s in chunk:
             bits[w][pos[s] >> 3] |= 1 << (pos[s] & 7)
     con.close()
-    head = {"years": [{"year": int(y), "tokens": [a, g, o], "lok_sabhas": sorted(ls),
+    head = {"years": [{"year": int(y), "english": en, "hindi": hi, "lok_sabhas": sorted(ls),
                        "provisional": any(i in PROVISIONAL_LOK_SABHAS for i in ls),
                        "partial": any(by_ls[i]["status"] == "partial" for i in ls)}
-                      for y, a, g, o, ls in years],
+                      for y, en, hi, ls in ((r[0], r[1:4], r[4:7], r[7]) for r in years)],
             "words": [{"w": w, "n": n[w]} for w in vocab]}
     return head, {"sitting_ids": sid, "bits": {w: base64.b64encode(b).decode() for w, b in bits.items()}}
 
@@ -290,9 +299,13 @@ def publish_shared(raw: Path, interim: Path, status: Path, out: Path) -> None:
 
 
 def stale(interim: Path, out: Path, ls: int) -> bool:
-    """True when a Lok Sabha's workspace is newer than its published files."""
-    stamp, page = workspace(interim, ls) / "signature.json", out / f"ls{ls}" / f"mp-{MP_SHARDS - 1}.json"
-    return stamp.exists() and (not page.exists() or os.stat(stamp).st_mtime > os.stat(page).st_mtime)
+    """True when a Lok Sabha's speeches or topics are newer than its published files."""
+    ws, page = workspace(interim, ls), out / f"ls{ls}" / f"mp-{MP_SHARDS - 1}.json"
+    if not (ws / "signature.json").exists():
+        return False
+    newest = max(p.stat().st_mtime for p in (ws / "signature.json", ws / "speech_topics.parquet")
+                 if p.exists())
+    return not page.exists() or newest > page.stat().st_mtime
 
 
 __all__ = ["loaded", "publish_ls", "publish_shared", "stale"]

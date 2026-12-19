@@ -38,7 +38,7 @@ export default function GovOppView() {
   const sit = rows.find((s) => s.sitting_id === picked);
   const sig = data?.signature_words ?? [];
   const max = Math.max(...sig.map((w) => w.z), 1);
-  const parties = [...(data?.party_share ?? [])].sort((a, b) => b.words - a.words).slice(0, 12);
+  const parties = [...(data?.party_share ?? [])].filter((p) => p.mps >= 5).sort((a, b) => b.words - a.words).slice(0, 12);
   const chosenWord = sig.find((w) => `${w.side}${w.word}` === word);
   const chosenParty = parties.find((p) => p.party === party);
   return (
@@ -76,7 +76,7 @@ export default function GovOppView() {
           </div>
           <div className="card">
             <h3>Words per MP, by party</h3>
-            <p className="src" style={{ marginTop: 4 }}>The 12 parties that spoke the most, with words divided by the seats they won. Includes ministers.</p>
+            <p className="src" style={{ marginTop: 4 }}>Up to 12 parties with five or more MPs, those that spoke most first, with words divided by the seats they won. Includes ministers.</p>
             <div className="bars" style={{ marginTop: 10 }}>
               {parties.map((p) => (
                 <button key={p.party} className="row bar" aria-pressed={party === p.party} onClick={() => setParty(p.party)}>

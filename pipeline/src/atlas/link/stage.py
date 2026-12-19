@@ -26,7 +26,7 @@ from atlas.link.cabinet import (
     load_rs,
     portfolio_matches,
 )
-from atlas.link.match import Candidate, Link, candidates, match
+from atlas.link.match import MIN_CONFIDENCE, Candidate, Link, candidates, match
 from atlas.link.names import name_key
 from atlas.link.roster import Member, fetch_roster, load_roster, roster_path, save_roster
 from atlas.link.tcpd import CITATION, SeatParty, assign, load_winners, same_party
@@ -131,6 +131,15 @@ def link_rs_minister(r: dict[str, Any], check: dict[str, Any], terms: Sequence[R
     return find_rs_member(check["cabinet_name"], r["date"], terms)
 
 
+def label_order(name: str, label: str) -> str:
+    """Rajya Sabha names come surname first or last; use the order of the speaker label."""
+    words = re.sub(r"^(?:Shri|Smt\.?|Shrimati|Dr\.?|Prof\.?)\s+", "", name).split()
+    said = [w.strip(".,()").lower() for w in label.split()]
+    if all(w.lower() in said for w in words):
+        words = sorted(words, key=lambda w: said.index(w.lower()))
+    return " ".join(words)
+
+
 def ministers_observed(rows: Sequence[dict[str, Any]],
                        posts: Sequence[Post] = ()) -> list[dict[str, Any]]:
     """One row per (date, title, minister) seen in speaker labels, checked against TCPD."""
@@ -200,8 +209,7 @@ def run_link(raw: Path, interim: Path, lok_sabhas: set[int]) -> dict[str, int]:
     for r in rows:  # minister labels repeat; check each (label, date) once
         key = (r["lok_sabha"], r["role"], r["speaker_raw"], r["minister_name"], r["date"],
                r["member_id"])
-        early_member = r["role"] == "member" and int(r["date"][:4]) < CABINET_YEARS[0]
-        if r["role"] != "minister" and not (early_member and r["member_id"] is None):
+        if r["role"] not in ("member", "minister"):
             linked_rows.append({**r, "rs_member_id": None})
             continue
         if key not in memo:
@@ -226,22 +234,51 @@ def load_tcpd_ministers(raw: Path, lok_sabhas: set[int]) -> tuple[list[Post], li
     return load_cabinet(cab, lok_sabhas), load_rs(rs)
 
 
+def check_against_cabinet(r: dict[str, Any], posts: Sequence[Post], terms: Sequence[RsTerm]
+                          ) -> dict[str, Any]:
+    """The council of ministers of the day outranks a fuzzy match to an MP: the Prime Minister
+    "DR. MANMOHAN SINGH" sat in the Rajya Sabha and is not the MP Mohan Singh. A minister's label
+    not in that day's council keeps its MP only when the names agree."""
+    label = r["minister_name"] or r["speaker_raw"]
+    held = find_minister(label, r["date"], posts)
+    own = name_key(r.get("member_name") or "")
+    key = name_key(label)
+    if held and held[0].house == "Rajya Sabha":
+        # Same first name as the linked MP: the same person, elected since ("Praful Patel").
+        same = own and fuzz.ratio(own.split()[0], key.split()[0]) >= 85
+        closer = not own or (not same and fuzz.ratio(key, name_key(held[0].name)) > fuzz.ratio(key, own))
+        rs = find_rs_member(held[0].name, r["date"], terms) if closer else None
+        if rs is not None:
+            return {**r, "member_id": None, "rs_member_id": rs.rs_id,
+                    "member_name": held[0].name.title(), "member_party": rs.party,
+                    "method": "rajya_sabha_minister", "confidence": MIN_CONFIDENCE}
+    if (r["role"] == "minister" and r["member_id"] is not None and not held
+            and fuzz.token_set_ratio(key, own) < 80):  # the cabinet list has gaps: names decide
+        return {**r, "member_id": None, "member_name": None, "member_party": None,
+                "confidence": 0.0, "method": "unattributed:not_in_cabinet"}
+    return r
+
+
 def with_cabinet_link(r: dict[str, Any], posts: Sequence[Post], terms: Sequence[RsTerm],
                       pool: Sequence[Candidate]) -> dict[str, Any]:
     """For a minister label still unlinked: before 1990 (no cabinet data) link a Rajya Sabha
     member of that name whose term covers the date; otherwise, if the cabinet says Rajya
     Sabha, link that member (rs_member_id); if Lok Sabha, retry among MPs from its seat."""
     out = {**r, "rs_member_id": None}
-    before_cabinet_data = int(r["date"][:4]) < CABINET_YEARS[0]
-    if r["member_id"] is not None:
+    covered = bool(posts) and CABINET_YEARS[0] <= int(r["date"][:4]) <= CABINET_YEARS[1]
+    if covered:
+        out = check_against_cabinet(out, posts, terms)
+    if out["member_id"] is not None or out["rs_member_id"] is not None:
         return out
-    if r["role"] == "member" and before_cabinet_data and terms:
-        # 1960s ministers answer under short labels ("Shri Hathi:"): try the Rajya Sabha
-        # members sitting that day, strict matches only.
+    if r["role"] == "member" and covered:
+        return out
+    if r["role"] == "member" and terms:
+        # Years without cabinet data. Ministers answer under short labels ("Shri Hathi:"): try
+        # the Rajya Sabha members sitting that day, strict matches only.
         found = find_rs_member_scored(r["speaker_raw"], r["date"], terms)
         if found is not None:
             rs, confidence = found
-            return {**out, "rs_member_id": rs.rs_id, "member_name": rs.name,
+            return {**out, "rs_member_id": rs.rs_id, "member_name": label_order(rs.name, r["speaker_raw"]),
                     "member_party": rs.party, "method": "rajya_sabha_by_term",
                     "confidence": confidence}
         return out
@@ -253,13 +290,13 @@ def with_cabinet_link(r: dict[str, Any], posts: Sequence[Post], terms: Sequence[
         found = find_rs_member_scored(r["minister_name"], r["date"], terms)
         if found is not None:
             rs, confidence = found
-            return {**out, "rs_member_id": rs.rs_id, "member_name": rs.name,
+            return {**out, "rs_member_id": rs.rs_id, "member_name": label_order(rs.name, r["speaker_raw"]),
                     "member_party": rs.party, "method": "rajya_sabha_by_term",
                     "confidence": confidence}
     elif check["house"] == "Rajya Sabha":
         rs = link_rs_minister(r, check, terms)
         if rs is not None:
-            return {**out, "rs_member_id": rs.rs_id, "member_name": rs.name,
+            return {**out, "rs_member_id": rs.rs_id, "member_name": check["cabinet_name"].title(),
                     "member_party": rs.party, "method": "rajya_sabha_minister",
                     "confidence": 1.0}
     elif check["house"] == "Lok Sabha":

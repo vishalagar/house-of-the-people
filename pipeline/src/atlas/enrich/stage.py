@@ -37,7 +37,30 @@ JOIN kept k USING (sitting_id, file_id)
 JOIN read_parquet($links) l USING (speech_id)
 LEFT JOIN read_parquet($members) m
   ON m.member_id = l.member_id AND m.lok_sabha = s.lok_sabha
+ORDER BY s.speech_id
 """
+
+
+_ASKS = "bepleasedtosta"  # "Will the Minister ... be pleased to state", however OCR spaced it
+
+
+def printed_roles(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Printed questions and their printed answers, in every era, are not speech: their role
+    becomes "question" or "answer". Supplementary questions and replies stay speeches.
+    `rows` must be in the order of the record."""
+    out, asked = [], False
+    for r in rows:
+        head = "".join(r["text"][:1200].split()).lower()
+        role = r["role"]
+        if role in ("member", "minister"):
+            if _ASKS in head:
+                role, asked = "question", True
+            elif head.startswith("(a)") or (asked and role == "minister"):
+                role, asked = "answer", False
+            elif head:  # several askers are printed as empty labels before the question
+                asked = False
+        out.append({**r, "role": role})
+    return out
 
 
 def party_of(row: dict[str, Any]) -> tuple[str, str]:
@@ -53,7 +76,7 @@ def party_of(row: dict[str, Any]) -> tuple[str, str]:
 
 def enrich_row(row: dict[str, Any], status: list) -> dict[str, Any]:
     party, source = party_of(row)
-    if row["role"] in ("chair", "officer", "interjection"):
+    if row["role"] not in ("member", "minister"):
         side, side_status = row["role"], "not_a_party_speech"
     else:
         side, side_status = side_on(status, row["lok_sabha"], party, row["date"])
@@ -72,7 +95,7 @@ def run_enrich(interim: Path, party_status: Path) -> dict[str, int]:
               "members": str(interim / "members_ls.parquet")}
     rows = duckdb.sql(SQL, params=params).to_arrow_table().to_pylist()
     status = load_status(party_status)
-    out = [enrich_row(r, status) for r in rows]
+    out = [enrich_row(r, status) for r in printed_roles(rows)]
     pq.write_table(pa.Table.from_pylist(out), interim / "speeches_enriched.parquet")
     return {"speeches": len(out), "sittings": len({r["sitting_id"] for r in out}),
             "with_side": sum(r["side"] in ("government", "opposition") for r in out)}

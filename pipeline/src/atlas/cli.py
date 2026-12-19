@@ -140,30 +140,19 @@ def link(
 
 
 @app.command()
-def enrich():
-    """Party and government/opposition side per speech -> speeches_enriched.parquet."""
-    from atlas.enrich.stage import run_enrich
-    from atlas.paths import DATA, INTERIM
-
-    typer.echo(run_enrich(INTERIM, DATA / "party_status" / "party_status.csv"))
-
-
-@app.command()
-def aggregate():
-    """DuckDB aggregates (party share, gov/opp per sitting, signature words, top MPs)."""
-    from atlas.aggregate.stage import run_aggregate
-    from atlas.paths import DATA, INTERIM
-
-    typer.echo(run_aggregate(INTERIM, DATA / "party_status" / "party_status.csv"))
-
-
-@app.command()
-def topics():
-    """BERTopic on LS16 English speeches (pilot) -> topics.parquet, speech_topics.parquet."""
-    from atlas.enrich.topics import run_topics
+def topics(
+    refit: Annotated[bool, typer.Option(help="Find the topics again from a new sample")] = False,
+):
+    """Give every English speech one of the shared topics (found once; see --refit)."""
+    from atlas.enrich.topics import assign_topics, fit_topics
     from atlas.paths import INTERIM
 
-    typer.echo(run_topics(INTERIM))
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    model = INTERIM / "topic_model"
+    built = sorted(p.parent for p in (INTERIM / "by_ls").glob("ls*/signature.json"))
+    if refit or not (model / "centroids.npz").exists():
+        typer.echo(fit_topics(built, model))
+    typer.echo(assign_topics(built, model))
 
 
 @app.command(name="publish-site")

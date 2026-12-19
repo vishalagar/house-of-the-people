@@ -26,13 +26,13 @@ export function Trend({ title, note, rows, value, format, picked, onPick }: {
               {v != null ? (
                 <>
                   <rect x={x + slot * 0.1} y={H - B - h} width={slot * 0.8} height={h} rx={2} fill="var(--acc)" opacity={c.status === "partial" ? 0.55 : 1} />
-                  <text x={x + slot / 2} y={H - B - h - 5} textAnchor="middle" fontSize={slot < 26 ? 9 : 11} fill="var(--ink)">{format(v)}</text>
+                  <text x={x + slot / 2} y={H - B - h - 5} textAnchor="middle" fontSize={slot < 22 ? 7.5 : slot < 26 ? 9 : 11} fill="var(--ink)">{format(v)}</text>
                 </>
               ) : (
                 <line x1={x + slot / 2 - 3} x2={x + slot / 2 + 3} y1={H - B - 6} y2={H - B - 6} stroke="var(--s4)" />
               )}
               <text x={x + slot / 2} y={H - B + 15} textAnchor="middle" fontSize={11} fill={v != null ? "var(--ink)" : "var(--s4)"}>{c.lok_sabha}</text>
-              {(slot > 34 || c.lok_sabha % 5 === 3) && <text x={x + slot / 2} y={H - B + 30} textAnchor="middle" fontSize={10} fill="var(--mute)">{c.start}</text>}
+              {(slot > 34 || c.lok_sabha % 5 === 3) && <text x={i === rows.length - 1 ? width : x + slot / 2} y={H - B + 30} textAnchor={i === rows.length - 1 ? "end" : "middle"} fontSize={10} fill="var(--mute)">{c.start}</text>}
             </g>
           );
         })}

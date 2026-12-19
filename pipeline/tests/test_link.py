@@ -159,3 +159,35 @@ def test_consonant_skeleton_needs_similar_words():
     pool = candidates([member(1, "Tara Shankar", "Banerjee"), member(2, "Sougata", "Ray")])
     assert match("Shri Shinkre", None, pool).member_id is None
     assert match("PROF. SAUGATA ROY", None, pool).member_id == 2
+
+
+def test_rajya_sabha_minister_under_a_plain_name_label_is_linked():
+    from atlas.link.cabinet import Post, RsTerm
+    from atlas.link.stage import with_cabinet_link
+
+    posts = [Post("NIRMALA SITHARAMAN", "Finance", "CM", "2019-05-30", "", "Rajya Sabha", 17)]
+    terms = [RsTerm("RS1", "Nirmala Sitharaman", "2016-07-01", "2022-06-30", "BJP", "Karnataka")]
+    row = {"role": "member", "member_id": None, "speaker_raw": "SHRIMATI NIRMALA SITHARAMAN",
+           "minister_name": None, "date": "2020-02-11", "lok_sabha": 17}
+    got = with_cabinet_link(row, posts, terms, [])
+    assert (got["rs_member_id"], got["member_name"]) == ("RS1", "Nirmala Sitharaman")
+    assert with_cabinet_link({**row, "date": "2018-01-01"}, posts, terms, [])["rs_member_id"] is None
+
+
+def test_cabinet_outranks_a_fuzzy_match_to_an_mp():
+    from atlas.link.cabinet import Post, RsTerm
+    from atlas.link.stage import label_order, with_cabinet_link
+
+    posts = [Post("MANMOHAN SINGH", "Prime Minister", "PM", "2004-05-22", "2009-05-22", "Rajya Sabha", 14)]
+    terms = [RsTerm("RS9", "Manmohan Singh", "2001-06-15", "2007-06-14", "INC", "Assam")]
+    row = {"role": "minister", "member_id": 5, "member_name": "Mohan Singh", "member_party": "SP",
+           "speaker_raw": "THE PRIME MINISTER (DR. MANMOHAN SINGH)", "confidence": 0.9, "method": "fuzzy",
+           "minister_name": "DR. MANMOHAN SINGH", "date": "2005-03-01", "lok_sabha": 14}
+    got = with_cabinet_link(row, posts, terms, [])
+    assert (got["member_id"], got["rs_member_id"]) == (None, "RS9")
+    mp = {**row, "role": "member", "speaker_raw": "SHRI MOHAN SINGH", "minister_name": None}
+    assert with_cabinet_link(mp, posts, terms, [])["member_id"] == 5
+    wrong = {**row, "minister_name": "KUMARI SEWA", "speaker_raw": "THE MINISTER (KUMARI SEWA)",
+             "member_name": "Kavuri Samba Siva Rao"}
+    assert with_cabinet_link(wrong, posts, terms, [])["member_id"] is None
+    assert label_order("Sitharaman Nirmala", "SHRIMATI NIRMALA SITHARAMAN") == "Nirmala Sitharaman"

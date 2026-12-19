@@ -5,12 +5,18 @@ import { WordSittings, WordsFile, dateOf, nf, useJson, useWidth } from "../lib/d
 import { Sources, Status } from "../ui/common";
 
 const COLORS = ["var(--acc)", "var(--gov)", "var(--opp)"];
-const START = ["farmers", "unemployment", "pakistan"];
+const START = ["farmers", "pakistan", "water"];
 const SIDES = ["Everyone", "Government", "Opposition"] as const;
 type Row = WordsFile["words"][number];
 type Year = WordsFile["years"][number];
 
-const rate = (r: Row, y: Year, i: number, side: number) => (y.tokens[side] ? (r.n[i][side] / y.tokens[side]) * 10000 : null);
+const isEnglish = (w: string) => /^[ -~]+$/.test(w);
+/** Too little text in a word's language makes a rate meaningless. */
+const MIN_TEXT = 5000;
+const rate = (r: Row, y: Year, i: number, side: number) => {
+  const size = (isEnglish(r.w) ? y.english : y.hindi)[side];
+  return size >= MIN_TEXT ? (r.n[i][side] / size) * 10000 : null;
+};
 
 /** Runs of consecutive years; a break in the run is a gap in what is processed. */
 function runsOf(ys: Year[]): number[][] {
@@ -92,7 +98,7 @@ export default function WordsView() {
     <section className="wrap stack">
       <div>
         <h1>How often a word was said</h1>
-        <p className="lede">Uses per 10,000 words spoken by MPs and ministers, {data.years[0].year} to {data.years.at(-1)!.year}. Compare up to three words. Tap a year for its sittings.</p>
+        <p className="lede">Uses per 10,000 words of the same language, spoken by MPs and ministers, {data.years[0].year} to {data.years.at(-1)!.year}. Compare up to three words. Tap a year for its sittings.</p>
       </div>
       <div className="card">
         <div className="cardhead">
@@ -118,6 +124,7 @@ export default function WordsView() {
         </div>
         {rows.length ? <Chart ys={data.years} rows={rows} side={side} year={year} onYear={setYear} /> : <p className="src">Add a word to draw its line.</p>}
         <p className="src">Hollow dots: text read from scans, so provisional. Shaded: years not processed yet.</p>
+        <p className="src"><b>Compare across 2009 with care.</b> Before 2009 the record prints many Hindi speeches in English translation; from 2009 it prints them in Hindi. English words are counted against English text and Hindi words against Hindi text, but the speakers behind each are not the same.</p>
       </div>
       {rows.length > 0 && (
         <div className="card">

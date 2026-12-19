@@ -68,7 +68,7 @@ the second run; "unattributed" is text after a time line or heading with no spea
 
 Stages: `atlas enrich` (party held at the time, side per sitting date from
 `data/party_status/party_status.csv`), `atlas aggregate` (DuckDB), `atlas topics` (BERTopic,
-`--extra topics`), `atlas export` (JSON to `web/public/data/pilot/`). Analysis uses the original
+`--extra topics`), all now run per Lok Sabha by `atlas publish-site` (see `docs/site/`). Analysis uses the original
 collection, one file per sitting: 32,735 speeches, 125 sittings.
 
 - Words per MP: LS16 BJP 3,604, INC 5,530 (with Hindi); LS3 INC 3,172, CPI 6,075.

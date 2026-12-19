@@ -17,7 +17,7 @@ import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
-from atlas.aggregate.pages import word_tokens
+from atlas.aggregate.logodds import word_tokens
 from atlas.aggregate.stage import run_aggregate
 from atlas.enrich.stage import run_enrich
 from atlas.link.stage import run_link
@@ -26,7 +26,9 @@ from atlas.segment.stage import META_KEYS, file_stats
 
 log = logging.getLogger(__name__)
 
-VERSION = 1  # raise when a stage changes what it writes, to rebuild every Lok Sabha
+# Raise when a stage changes what it writes, to rebuild every Lok Sabha.
+VERSION = 2  # segment and link
+ENRICH_VERSION = b"3"  # enrich, aggregate and word counts
 COLLECTIONS = ("original", "hindi")
 _LEGACY_CHAR = re.compile(r"[¡-ÿ]")
 _LEGACY_RUN = re.compile(r"\S*[¡-ÿ]\S*(?:[ \t]+\S*[¡-ÿ]\S*)*")
@@ -142,7 +144,7 @@ def build(raw: Path, interim: Path, party_status: Path, ls: int) -> bool:
     stamp = ws / "signature.json"
     old = json.loads(stamp.read_text()) if stamp.exists() else {}
     new = {"pages": signature(interim, ls),
-           "status": hashlib.sha256(party_status.read_bytes()).hexdigest()}
+           "status": hashlib.sha256(ENRICH_VERSION + party_status.read_bytes()).hexdigest()}
     if old == new:
         return False
     ws.mkdir(parents=True, exist_ok=True)

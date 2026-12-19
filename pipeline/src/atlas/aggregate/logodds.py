@@ -9,7 +9,8 @@ from collections import Counter
 from collections.abc import Iterable
 
 TOKEN = re.compile(r"[a-z][a-z'-]{2,}")
-# Function words plus House procedure, so the signature words are about substance.
+# Function words plus House procedure, so the signature words are about substance. The last line
+# is fragments of words left by PDFs whose fonts lose a letter ("whether" -> "hether").
 STOP = frozenset("""
 the and that this with for are was were have has had not but you your they them their there
 which will would shall should could can may might been being from into upon also than then
@@ -21,11 +22,26 @@ honourable member members minister ministers house speaker chairman chairperson 
 shrimati smt government lok sabha question questions answer reply kindly please know whether
 state statement point order bill clause motion also like well make made going want think
 english hindi translation interruptions interruption
+beg page hon'ble inform introduce propose thereof contained namely originally delivered
+ent ing ion ble tion ment oern hether hich hen ith ould ithout ere
+""".split())  # noqa: SIM905
+
+# Hindi function words and forms of address.
+DEVANAGARI = re.compile(r"[ऀ-ॣ०-ॿ]{2,}")
+HINDI_STOP = frozenset("""
+के का की को में है हैं से और पर भी यह वह इस उस एक कि जो तो था थी थे ने हो कर लिए नहीं
+ही या गया गई किया करने करते रहे रहा होता होती होगा अपने अपनी साथ बात बहुत आप हम मैं जी
+श्री माननीय सदस्य मंत्री अध्यक्ष महोदय महोदया सभापति सरकार सदन
 """.split())  # noqa: SIM905
 
 
 def tokens(text: str) -> list[str]:
     return [t for t in TOKEN.findall(text.lower()) if t not in STOP]
+
+
+def word_tokens(text: str) -> list[str]:
+    """English tokens (shared stop list) plus Devanagari words outside a short stop list."""
+    return tokens(text) + [w for w in DEVANAGARI.findall(text) if w not in HINDI_STOP]
 
 
 def counts(texts: Iterable[str]) -> Counter[str]:

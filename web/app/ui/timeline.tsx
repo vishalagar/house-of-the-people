@@ -13,7 +13,7 @@ export function Timeline({ rows }: { rows: Coverage[] }) {
         {rows.map((c) => {
           const a = at(c.start), b = at(c.end ?? END), done = c.total ? c.processed / c.total : 0;
           return (
-            <a key={c.lok_sabha} href="/coverage" className={c.status} style={{ left: `${a}%`, width: `calc(${b - a}% - 2px)` }}
+            <a key={c.lok_sabha} href="/coverage" className={`${c.status}${b - a < 2 ? " thin" : ""}`} style={{ left: `${a}%`, width: `calc(${b - a}% - 2px)` }}
               title={`${ordinal(c.lok_sabha)} Lok Sabha, ${years(c)}: ${nf.format(c.processed)} of ${nf.format(c.total)} sittings processed`}>
               <i style={{ height: `${done * 100}%` }} />
               <span>{c.lok_sabha}</span>

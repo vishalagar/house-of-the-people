@@ -102,17 +102,23 @@ def _pool(names: Sequence[str]):
     return _POOLS[key]
 
 
+_MINISTERS: dict[tuple[str, tuple[str, ...]], str | None] = {}
+
+
 def find_minister(label_name: str, day: str, posts: Sequence[Post]) -> list[Post]:
     """Posts held on `day` by the minister named in a label (empty if no confident match)."""
     on_day = active(posts, day)
     names = sorted({p.name for p in on_day})
     if not names:
         return []
-    link = match(label_name, None, _pool(names))
-    if link.member_id is not None and link.confidence >= MIN_CONFIDENCE:
-        return [p for p in on_day if p.name == names[link.member_id]]
-    short = [n for n in names if _short_form_of(n, label_name)]
-    return [p for p in on_day if p.name == short[0]] if len(short) == 1 else []
+    key = (label_name, tuple(names))  # the same council sits for months: match each label once
+    if key not in _MINISTERS:
+        link = match(label_name, None, _pool(names))
+        short = [n for n in names if _short_form_of(n, label_name)]
+        _MINISTERS[key] = (
+            names[link.member_id] if link.member_id is not None
+            and link.confidence >= MIN_CONFIDENCE else short[0] if len(short) == 1 else None)
+    return [p for p in on_day if p.name == _MINISTERS[key]]
 
 
 def _short_form_of(cabinet_name: str, label_name: str) -> bool:
