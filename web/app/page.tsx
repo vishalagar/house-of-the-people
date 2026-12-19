@@ -2,14 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Coverage, CoverageFile, Story, dateOf, nf, pct, useJson } from "./lib/data";
+import { Coverage, CoverageFile, Story, dateOf, nf, pct, topicName, useJson } from "./lib/data";
 import { Sources, Status } from "./ui/common";
 import { River } from "./ui/river";
 import { ChartCard, DataTable, TimeChart, eraName } from "./ui/timechart";
 import { Timeline } from "./ui/timeline";
 
 type Chapter = Story["chapters"][number];
-const list = (w: string[]) => w.join(", ");
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 /** The years actually read, not the whole term. */
 const span = (c: Coverage) => {
@@ -24,7 +23,7 @@ function Step({ ch, era, on, i }: { ch: Chapter; era: Coverage; on: boolean; i: 
         <div className="yrs">{span(era)}{era.status === "partial" ? ` · ${era.processed} of ${era.total} sittings` : ""}</div>
         <h3 className="big">{eraName(era)}</h3>
         {ch.words && ch.share !== undefined && ch.usual !== undefined && (
-          <p><b>{cap(list(ch.words))}</b> took {pct(ch.share)} of the words spoken on a subject, against {pct(ch.usual)} across all Lok Sabhas read so far.</p>
+          <p><b>{cap(topicName(ch.words))}</b> took {pct(ch.share)} of the words spoken on a subject, against {pct(ch.usual)} across all Lok Sabhas read so far.</p>
         )}
         {era.government_share != null && <p>In the middle sitting, government MPs spoke {pct(era.government_share, 0)} of party words.</p>}
         {ch.quote && (
@@ -43,7 +42,7 @@ function Scrolly({ story, rows }: { story: Story; rows: Coverage[] }) {
   const [pick, setPick] = useState<{ topic: number; year: number } | null>(null);
   const [tall, setTall] = useState(440);
   useEffect(() => {
-    const size = () => setTall(innerWidth <= 900 ? Math.round(innerHeight * 0.27) : Math.min(470, innerHeight - 300));
+    const size = () => setTall(innerWidth <= 900 ? Math.max(170, Math.round(innerHeight * 0.27)) : Math.max(260, Math.min(470, innerHeight - 300)));
     size();
     addEventListener("resize", size);
     const io = new IntersectionObserver((es) => es.forEach((e) => {
@@ -67,7 +66,7 @@ function Scrolly({ story, rows }: { story: Story; rows: Coverage[] }) {
         </div>
         <div className="sticky">
           <div className="card">
-            <h2 className="rivertitle">{t && best ? `${cap(list(t.words.slice(0, 2)))} reached ${pct(t.share[best.i])} of subject words in ${best.y}` : `${eraName(era)}: government share of party words`}</h2>
+            <h2 className="rivertitle">{t && best ? `${cap(topicName(t.words, 2))} reached ${pct(t.share[best.i])} of subject words in ${best.y}` : `${eraName(era)}: government share of party words`}</h2>
             {river ? <River river={river} eras={rows} topic={ch.topic ?? null} active={era.lok_sabha} height={tall} onPick={(topic, year) => setPick({ topic, year })} />
               : <TimeChart label="Government share by year" years={story.years.map((y) => y.year)} eras={rows} format={(v) => pct(v, 0)} height={tall} area series={[{ name: "Government", color: "var(--gov)", values: gov }]} />}
             <p className="src wide">The {river?.topics.length ?? 0} largest topics in English speeches, as shares of each year’s words on a subject. Topics are named by their most typical words. <a href="#explore">Skip to explore ↓</a></p>
@@ -76,7 +75,7 @@ function Scrolly({ story, rows }: { story: Story; rows: Coverage[] }) {
       </div>
       {picked && pick && river && (
         <div className="card">
-          <h3>{cap(list(picked.words.slice(0, 3)))} in {pick.year}</h3>
+          <h3>{cap(topicName(picked.words))} in {pick.year}</h3>
           <Sources key={`${pick.topic}${pick.year}`} ids={picked.sitting_ids[river.years.indexOf(pick.year)]} />
         </div>
       )}
@@ -111,7 +110,7 @@ function Trends({ story, rows }: { story: Story; rows: Coverage[] }) {
           </ChartCard>
         ))}
       </div>
-      <p className="src">Shaded bands are Lok Sabhas. Hollow dots are years read from scans, so provisional; 2000, 2024 and the 1960s rest on part of the year’s sittings. Click a year for its sittings.</p>
+      <p className="src">Shaded bands are Lok Sabhas. Hollow dots are years read from scans, so provisional; 2000 and the 1960s rest on part of the year’s sittings. Click a year for its sittings.</p>
       {chosen && <div className="card"><h3>Sittings read from {chosen.year}</h3><Sources key={chosen.year} ids={chosen.sitting_ids} /></div>}
     </div>
   );

@@ -224,7 +224,7 @@ def mp_topics(ws: Path) -> dict[str, list[dict[str, Any]]]:
                       "SELECT * FROM m QUALIFY row_number() OVER (PARTITION BY key ORDER BY words DESC) <= 6 "
                       "ORDER BY words DESC", k=list(names), t=str(path),
                       e=str(ws / "speeches_enriched.parquet")):
-            out[r["key"]].append({"words": names[r["topic"]][:3], "n": r["words"],
+            out[r["key"]].append({"words": names[r["topic"]][:6], "n": r["words"],
                                   "speeches_by_sitting": compact(r["ids"])})
     return out
 

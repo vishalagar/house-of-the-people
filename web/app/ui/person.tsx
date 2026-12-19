@@ -1,7 +1,7 @@
 "use client";
 
 import { ReactNode, useState } from "react";
-import { MpProfile, dateOf, nf, partyName, sittingOfSpeech, useJson } from "../lib/data";
+import { MpProfile, dateOf, nf, nice, partyName, sittingOfSpeech, topicName, useJson } from "../lib/data";
 import { Sources } from "./common";
 
 /** Ruled index card: name, role, most distinctive words, totals. */
@@ -16,7 +16,7 @@ export function IndexCard({ mp, role, other, children }: { mp: MpProfile; role: 
       {mp.signature.length > 0 && (
         <>
           <div className="src">Signature words</div>
-          <div className="sig">{mp.signature.slice(0, 5).map((s) => <span key={s.w} title={`Score ${s.z}, said ${s.n} times`}>{s.w}</span>)}</div>
+          <div className="sig">{mp.signature.slice(0, 5).map((s) => <span key={s.w} title={`Score ${s.z}, said ${s.n} times`}>{nice(s.w)}</span>)}</div>
         </>
       )}
       <div className="kpis">
@@ -36,11 +36,11 @@ export function PersonTopics({ mp }: { mp: MpProfile }) {
       <div className="bars" style={{ marginTop: 10 }}>
         {mp.topics.map((x, i) => (
           <button key={x.words.join()} className={`row bar${i ? "" : " top"}`} aria-pressed={i === pick} onClick={() => setPick(i)}>
-            <span>{x.words.join(", ")}</span><span className="t"><i style={{ width: `${(x.n / max) * 100}%` }} /></span><span className="v">{nf.format(x.n)}</span>
+            <span>{topicName(x.words)}</span><span className="t"><i style={{ width: `${(x.n / max) * 100}%` }} /></span><span className="v">{nf.format(x.n)}</span>
           </button>
         ))}
       </div>
-      <p className="src">Words in English speeches of 50 words or more. Sittings for “{t.words.join(", ")}”:</p>
+      <p className="src">Words in English speeches of 50 words or more. Sittings for “{topicName(t.words)}”:</p>
       <Sources key={`${mp.key}${pick}`} cited={t.speeches_by_sitting} />
     </>
   );
@@ -51,7 +51,7 @@ export function Signature({ mp }: { mp: MpProfile }) {
   return (
     <div className="bars" style={{ marginTop: 10 }}>
       {mp.signature.map((s, i) => (
-        <div key={s.w} className={`bar${i ? "" : " top"}`}><span>{s.w}</span><span className="t"><i style={{ width: `${(s.z / max) * 100}%` }} /></span><span className="v">{nf.format(s.n)}×</span></div>
+        <div key={s.w} className={`bar${i ? "" : " top"}`}><span>{nice(s.w)}</span><span className="t"><i style={{ width: `${(s.z / max) * 100}%` }} /></span><span className="v">{nf.format(s.n)}×</span></div>
       ))}
       <p className="src">How far each word sets them apart from everyone else in the same Lok Sabha (weighted log-odds, English speeches), with how often they said it.</p>
     </div>

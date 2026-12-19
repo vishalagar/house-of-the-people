@@ -28,7 +28,7 @@ log = logging.getLogger(__name__)
 
 # Raise when a stage changes what it writes, to rebuild every Lok Sabha.
 VERSION = 2  # segment and link
-ENRICH_VERSION = b"3"  # enrich, aggregate and word counts
+ENRICH_VERSION = b"4"  # enrich, aggregate and word counts
 COLLECTIONS = ("original", "hindi")
 _LEGACY_CHAR = re.compile(r"[¡-ÿ]")
 _LEGACY_RUN = re.compile(r"\S*[¡-ÿ]\S*(?:[ \t]+\S*[¡-ÿ]\S*)*")

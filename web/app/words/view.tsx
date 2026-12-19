@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CoverageFile, WordSittings, WordsFile, dateOf, nf, useJson } from "../lib/data";
+import { CoverageFile, WordSittings, WordsFile, dateOf, nf, nice, useJson } from "../lib/data";
 import { Sources, Status } from "../ui/common";
 import { ChartCard, DataTable, TimeChart } from "../ui/timechart";
 
@@ -44,10 +44,10 @@ export default function WordsView() {
     setQuery("");
   };
   const ys = data.years;
-  const series = rows.map((r, k) => ({ name: r.w, color: COLORS[k], values: ys.map((y, i) => rate(r, y, i, side)) }));
+  const series = rows.map((r, k) => ({ name: nice(r.w), color: COLORS[k], values: ys.map((y, i) => rate(r, y, i, side)) }));
   const first = series[0]?.values.reduce<number>((a, v, i) => ((v ?? -1) > (series[0].values[a] ?? -1) ? i : a), 0) ?? 0;
   const per = (v: number) => v.toFixed(v < 10 ? 1 : 0);
-  const title = rows.length ? `“${rows[0].w}” peaked in ${ys[first].year}, at ${per(series[0].values[first] ?? 0)} uses per 10,000 words` : "Compare how often words are used";
+  const title = rows.length ? `“${nice(rows[0].w)}” peaked in ${ys[first].year}, at ${per(series[0].values[first] ?? 0)} uses per 10,000 words` : "Compare how often words are used";
   return (
     <section className="wrap stack">
       <div>
@@ -72,7 +72,7 @@ export default function WordsView() {
         <div className="chips">
           {rows.map((r, k) => (
             <button key={r.w} className="chip" style={{ borderColor: COLORS[k] }} onClick={() => setPicked(picked.filter((w) => w !== r.w))} aria-label={`Remove ${r.w}`}>
-              <i style={{ background: COLORS[k] }} />{r.w} <span>×</span>
+              <i style={{ background: COLORS[k] }} />{nice(r.w)} <span>×</span>
             </button>
           ))}
         </div>

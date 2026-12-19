@@ -81,7 +81,7 @@ export function TimeChart({ years, series, eras, format, height = 250, onYear, y
   const { ref, width: W } = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
   const named = series.length > 1 && W > 560;
-  const L = 10, R = named ? 96 : 14, T = 24, B = 26;
+  const L = 10, R = named ? 112 : 14, T = 24, B = 26;
   const x = (y: number) => L + ((y - FIRST) / (LAST - FIRST)) * (W - L - R);
   const max = Math.max(1e-9, ...series.flatMap((s) => s.values.map((v) => v ?? 0))) * 1.12;
   const y = (v: number) => height - B - (v / max) * (height - B - T);

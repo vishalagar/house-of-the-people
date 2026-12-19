@@ -83,6 +83,18 @@ export function useWidth<E extends HTMLElement>() {
 /** Which file of a Lok Sabha holds an MP's profile. */
 export const shardOf = (key: string, n: number) => [...new TextEncoder().encode(key)].reduce((a, b) => a + b, 0) % n;
 
+const PROPER = new Set(`pakistan india china kashmir odisha orissa kerala bihar tamil nadu andhra pradesh telangana karnataka
+mumbai chennai delhi bengal punjab gujarat assam rajasthan maharashtra sikkim goa tripura manipur nagaland mizoram meghalaya
+jharkhand chhattisgarh uttarakhand haryana uttar madhya himachal jammu ladakh cuttack mahanadi thiruvananthapuram hyderabad
+bangalore lakshadweep puducherry modi narendra gandhi nehru sonia rahul indira congress amma urdu hindi bodo marathi
+hindu hindus muslim muslims christian sikh bharat british london america russia nepal bangladesh`.split(/\s+/));
+const CAPS = new Set("bsnl mgnrega rbi gst bjp upa nda cbi dna iti rss dmk aiims iit usa npa".split(" "));
+/** Names of places and people get their capital back; the counts are made in lower case. */
+export const nice = (w: string) => (CAPS.has(w) ? w.toUpperCase() : PROPER.has(w) ? w[0].toUpperCase() + w.slice(1) : w);
+/** A topic is named by its most typical words, without near-repeats such as "bank, banking". */
+export const topicName = (words: string[], n = 3) =>
+  words.filter((w, i) => !words.slice(0, i).some((v) => v.slice(0, 4) === w.slice(0, 4))).slice(0, n).map(nice).join(", ");
+
 export const nf = new Intl.NumberFormat("en-IN");
 export const pct = (v: number, digits = 1) => `${(v * 100).toFixed(digits)}%`;
 export const ordinal = (n: number) => `${n}${n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"}`;

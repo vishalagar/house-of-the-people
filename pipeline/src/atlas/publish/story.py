@@ -153,7 +153,7 @@ def chapters(interim: Path, lok_sabhas: list[int], data: list[tuple], topics: di
                         key=lambda t: usual[t] - share[ls][t])
         topic = ranked[0]
         used.add(topic)  # each chapter tells of a different topic
-        out.append({"lok_sabha": ls, "topic": topic, "words": topics[topic][:3],
+        out.append({"lok_sabha": ls, "topic": topic, "words": topics[topic][:6],
                     "share": round(share[ls][topic], 4), "usual": round(usual[topic], 4),
                     "quote": quote(interim, ls, topic, topics[topic], known)})
     return out

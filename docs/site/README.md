@@ -35,3 +35,13 @@ counts). Only a Lok Sabha whose pages or party dates changed is rebuilt, so it i
 - `data/party_status/party_status.csv` gives each party's side by date. Rows marked
   `needs_review` have dates nobody has checked yet; the Coverage page shows how many.
 - The 18th Lok Sabha has no TCPD election data yet, so parties come from the sansad.in member list.
+- Ministers are ranked by every word they spoke while in office, by TCPD's appointment dates, or,
+  where those do not reach, between the first and last day the record gives them the title.
+
+## The home page story (`story.json`, rules in `publish/story.py`)
+
+- One set of topics for all Lok Sabhas (BERTopic, English speeches of 50 words or more), named by
+  their most typical words. Topics named mostly by formula words ("substitute", "thereto") are left out.
+- Each chapter takes the topic standing furthest above its average across Lok Sabhas.
+- The quote is the sentence of 14 to 45 words, with no misread words, that uses most of the topic's
+  typical words. Each links to the official record.

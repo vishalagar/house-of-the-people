@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Coverage, Story, pct, useWidth } from "../lib/data";
+import { Coverage, Story, pct, topicName, useWidth } from "../lib/data";
 import { Axis, Bands, Gaps, curve, runsOf } from "./timechart";
 
 const GREYS = ["var(--s1)", "var(--s2)", "var(--s3)", "var(--s4)"];
@@ -48,14 +48,14 @@ export function River({ river, eras, topic, active, height, onPick }: {
         {chosen && (
           <g pointerEvents="none">
             <circle cx={x(ys[best])} cy={(edge(k, best) + edge(k + 1, best)) / 2} r={4.5} fill="var(--ink)" stroke="var(--card)" strokeWidth={1.5} />
-            <text x={Math.min(Math.max(x(ys[best]), 74), W - 84)} y={(edge(k, best) + edge(k + 1, best)) / 2 - 10} textAnchor="middle" className="strong">{chosen.words.slice(0, 2).join(", ")}</text>
+            <text x={Math.min(Math.max(x(ys[best]), 74), W - 84)} y={(edge(k, best) + edge(k + 1, best)) / 2 - 10} textAnchor="middle" className="strong">{topicName(chosen.words, 2)}</text>
           </g>
         )}
         <Axis x={x} y={height - 8} width={W} />
       </svg>
       {tip && (
         <div className="tip" style={{ left: Math.min(Math.max(tip.x, 80), W - 90), top: Math.max(0, tip.y - 58) }}>
-          <b>{river.topics[tip.t].words.slice(0, 3).join(", ")}</b><span>{pct(river.topics[tip.t].share[tip.i])} of topic words in {ys[tip.i]}</span>
+          <b>{topicName(river.topics[tip.t].words)}</b><span>{pct(river.topics[tip.t].share[tip.i])} of topic words in {ys[tip.i]}</span>
         </div>
       )}
     </div>

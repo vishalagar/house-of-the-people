@@ -151,10 +151,10 @@ tr.not_loaded td { color: var(--s4); }
 
 /* mock: story, charts, index cards */
 h1 { max-width: 26ch; }
-h1.huge { font-size: clamp(38px, 6vw, 70px); letter-spacing: -0.03em; line-height: 1.02; max-width: none; }
+h1.huge { font-size: clamp(38px, 5.2vw, 64px); letter-spacing: -0.03em; line-height: 1.02; max-width: none; }
 h2.sec { margin: 56px 0 18px; font-size: clamp(26px, 3.2vw, 38px); scroll-margin-top: 80px; }
-.hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 40px; align-items: end; padding-block: 12px 20px; }
-.hero .lede { font-size: 19px; }
+.hero { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 40px; align-items: end; padding-block: 12px 20px; }
+.hero .lede { font-size: 19px; margin-top: 18px; }
 .hero .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .hero .stat { border-top-width: 3px; }
 .hero .stat b { font-size: clamp(28px, 3.4vw, 44px); letter-spacing: -0.03em; }
@@ -195,6 +195,7 @@ input[type="range"] { width: 100%; accent-color: var(--acc); height: 30px; margi
 .ticks { display: flex; justify-content: space-between; }
 .ticks button { border: 0; background: none; font: inherit; font-size: 13px; color: var(--mute); cursor: pointer; padding: 2px 0; }
 .ticks button[aria-pressed="true"] { color: var(--acc); font-weight: 600; }
+.divhead em { font-style: normal; }
 .divhead span:last-child { text-align: right; }
 .index { background-color: #FFFDF7; border: 1px solid var(--rule); border-radius: 4px; padding: 20px 22px; box-shadow: 0 1px 0 var(--rule), 0 4px 0 -1px var(--card), 0 5px 0 -1px var(--rule), 0 9px 0 -3px var(--card), 0 10px 0 -3px var(--rule); background-image: repeating-linear-gradient(transparent 0 27px, rgb(75 104 132 / 0.13) 27px 28px); }
 .index h2 { padding-bottom: 12px; border-bottom: 2px solid var(--acc); }
@@ -202,6 +203,7 @@ input[type="range"] { width: 100%; accent-color: var(--acc); height: 30px; margi
 .sig { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 16px; }
 .sig span { background: var(--acc); color: #fff; padding: 3px 11px; border-radius: 3px; font-size: 15px; font-weight: 500; }
 .side { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 20px; align-items: start; }
+select.field { min-width: 0; max-width: 100%; }
 .people .row { display: block; padding: 7px 8px; }
 .people .row small { display: block; color: var(--mute); font-size: 13px; }
 .people .row[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
@@ -214,12 +216,12 @@ input[type="range"] { width: 100%; accent-color: var(--acc); height: 30px; margi
 @media (max-width: 900px) {
   .hero, .side, .trends, .scrolly { grid-template-columns: minmax(0, 1fr); }
   .scrolly { gap: 0; }
-  .sticky { grid-row: 1; top: 92px; z-index: 3; }
+  .sticky { grid-row: 1; top: 116px; z-index: 3; }
   .sticky .card { padding: 12px 14px 8px; box-shadow: 0 10px 18px -12px rgb(30 27 22 / 0.35); }
   .sticky .src { display: none; }
   .steps { position: relative; z-index: 2; }
   .step { min-height: 66vh; align-items: flex-end; padding-bottom: 6vh; }
   .people { max-height: 340px; overflow: auto; }
 }
-@media (max-width: 600px) { .ticks button { font-size: 12px; } .index { padding: 16px; } .slider b { text-align: right; } }
+@media (max-width: 600px) { .divhead em { display: none; } .ticks button { font-size: 12px; } .index { padding: 16px; } .slider b { text-align: right; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }

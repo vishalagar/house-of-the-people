@@ -1,6 +1,6 @@
 "use client";
 
-import { Coverage, GovOpp, Topic, nf, ordinal, partyName, pct, useJson, useWidth, years } from "../lib/data";
+import { Coverage, GovOpp, Topic, nf, nice, ordinal, partyName, pct, topicName, useJson, useWidth, years } from "../lib/data";
 import { EraNote, NotLinked, Sources, Status, useEra } from "../ui/common";
 import { useState } from "react";
 import { ChartCard, DataTable } from "../ui/timechart";
@@ -29,8 +29,8 @@ function Shares({ rows, picked, onPick }: { rows: GovOpp["sittings"]; picked: st
 }
 
 const points = (t: Topic) => ((t.opposition_share ?? 0) - (t.government_share ?? 0)) * 100;
-const name = (t: Topic) => t.words.slice(0, 3).join(", ");
-const signed = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}`;
+const name = (t: Topic) => topicName(t.words);
+const signed = (v: number) => (Math.abs(v) < 0.05 ? "0.0" : `${v > 0 ? "+" : "−"}${Math.abs(v).toFixed(1)}`);
 
 /** Topics by how much more of its own words one side spent on them. */
 function Gaps({ topics }: { topics: Topic[] }) {
@@ -40,7 +40,7 @@ function Gaps({ topics }: { topics: Topic[] }) {
   const t = rows.find((x) => x.topic === open);
   return (
     <>
-      <div className="divhead"><span /><span>← Government spent more on it</span><span>Opposition spent more on it →</span><span>Gap</span></div>
+      <div className="divhead"><span /><span>← Government<em> spent more on it</em></span><span>Opposition<em> spent more on it</em> →</span><span>Gap</span></div>
       {rows.map((r) => {
         const g = points(r);
         return (
@@ -117,7 +117,7 @@ export default function GovOppView() {
                   <b>{s === "government" ? "Government" : "Opposition"}</b>
                   {sig.filter((w) => w.side === s).map((w) => (
                     <button key={w.word} className={`row bar ${s === "government" ? "gov" : "opp"}`} aria-pressed={word === s + w.word} onClick={() => setWord(s + w.word)}>
-                      <span>{w.word}</span><span className="t"><i style={{ width: `${(w.z / max) * 100}%` }} /></span><span className="v">{nf.format(w.count)}×</span>
+                      <span>{nice(w.word)}</span><span className="t"><i style={{ width: `${(w.z / max) * 100}%` }} /></span><span className="v">{nf.format(w.count)}×</span>
                     </button>
                   ))}
                 </div>

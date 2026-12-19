@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { MpFile, MpProfile, MpRow, nf, ordinal, shardOf, useJson } from "../lib/data";
+import { MpFile, MpProfile, MpRow, nf, nice, ordinal, shardOf, topicName, useJson } from "../lib/data";
 import { EraPicker, Sources, Status, useEra } from "../ui/common";
 import { IndexCard, Longest, PersonTopics, Signature, roleOf } from "../ui/person";
 
@@ -40,9 +40,9 @@ function Profile({ row, peers, shards }: { row: MpRow; peers: MpRow[]; shards: n
         </label>
       </IndexCard>
       <div className="card"><h3>Words by year</h3><ByYear mp={mp} other={other} /></div>
-      <div className="card"><h3>{mp.topics[0] ? `Spoke most on ${mp.topics[0].words.join(", ")}` : "Topics"}</h3><PersonTopics key={mp.key + row.ls} mp={mp} /></div>
-      {other && <div className="card"><h3>{other.name}: {other.topics[0] ? `most on ${other.topics[0].words.join(", ")}` : "topics"}</h3><PersonTopics key={other.key} mp={other} /></div>}
-      {mp.signature.length > 0 && <div className="card"><h3>“{mp.signature[0].w}” sets them apart the most</h3><Signature mp={mp} /></div>}
+      <div className="card"><h3>{mp.topics[0] ? `Spoke most on ${topicName(mp.topics[0].words)}` : "Topics"}</h3><PersonTopics key={mp.key + row.ls} mp={mp} /></div>
+      {other && <div className="card"><h3>{other.name}: {other.topics[0] ? `most on ${topicName(other.topics[0].words)}` : "topics"}</h3><PersonTopics key={other.key} mp={other} /></div>}
+      {mp.signature.length > 0 && <div className="card"><h3>“{nice(mp.signature[0].w)}” sets them apart the most</h3><Signature mp={mp} /></div>}
       <div className="card"><h3>Longest speeches</h3><Longest mp={mp} ls={row.ls} /><h3 style={{ marginTop: 18 }}>All sittings spoken in</h3><Sources cited={mp.speeches_by_sitting} /></div>
     </div>
   );

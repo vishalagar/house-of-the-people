@@ -9,8 +9,8 @@ from collections import Counter
 from collections.abc import Iterable
 
 TOKEN = re.compile(r"[a-z][a-z'-]{2,}")
-# Function words plus House procedure, so the signature words are about substance. The last line
-# is fragments of words left by PDFs whose fonts lose a letter ("whether" -> "hether").
+# Function words plus House procedure, so the signature words are about substance. The last
+# line and "fin" are fragments of words left by PDFs whose fonts lose a letter ("whether" -> "hether").
 STOP = frozenset("""
 the and that this with for are was were have has had not but you your they them their there
 which will would shall should could can may might been being from into upon also than then
@@ -23,6 +23,7 @@ shrimati smt government lok sabha question questions answer reply kindly please 
 state statement point order bill clause motion also like well make made going want think
 english hindi translation interruptions interruption
 beg page hon'ble inform introduce propose thereof contained namely originally delivered
+dated gazette part-ii moved taken relating respective subsequently fin
 ent ing ion ble tion ment oern hether hich hen ith ould ithout ere
 """.split())  # noqa: SIM905
 
