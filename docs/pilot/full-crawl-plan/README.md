@@ -11,6 +11,14 @@ Totals are the sample mean times the item count, so expect ±20% per Lok Sabha.
 - `inventory.csv`: raw counts and samples (`scripts/inventory_archive.py`).
 - `estimates.csv`: disk, pages and GPU hours per Lok Sabha (`scripts/crawl_estimate.py`).
 
+## Decision (19 Dec 2026)
+
+Vishal chose to crawl backwards from 2026 to 1991 (LS18 to LS10), the full main edition, deleting
+each PDF once its text is extracted. The separate Hindi edition is dropped: it prints the same
+debates again, and the site does not count it. The 1960s and 2014–19 Hindi files already processed
+are kept. The crawl (`pipeline/scripts/run_crawl.sh`) stops after LS10. Routes A and B below are
+the options as first sized.
+
 ## What is there
 
 | LS | Years | Sittings | Original GB | Hindi GB | Original is |
