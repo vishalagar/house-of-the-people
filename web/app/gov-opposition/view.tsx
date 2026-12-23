@@ -1,9 +1,10 @@
 "use client";
 
-import { Coverage, GovOpp, Topic, nf, nice, ordinal, partyName, pct, topicName, useJson, useWidth, years } from "../lib/data";
+import { Coverage, GovOpp, Topic, nf, nice, ordinal, partyName, pct, topicLabel, useJson, useWidth, years } from "../lib/data";
 import { EraNote, NotLinked, Sources, Status, useEra } from "../ui/common";
 import { useState } from "react";
 import { ChartCard, DataTable } from "../ui/timechart";
+import { TopicLabel } from "../ui/ai";
 
 function Shares({ rows, picked, onPick }: { rows: GovOpp["sittings"]; picked: string | null; onPick: (id: string) => void }) {
   const { ref, width } = useWidth<HTMLDivElement>();
@@ -29,7 +30,7 @@ function Shares({ rows, picked, onPick }: { rows: GovOpp["sittings"]; picked: st
 }
 
 const points = (t: Topic) => ((t.opposition_share ?? 0) - (t.government_share ?? 0)) * 100;
-const name = (t: Topic) => topicName(t.words);
+const name = (t: Topic) => topicLabel(t);
 const signed = (v: number) => (Math.abs(v) < 0.05 ? "0.0" : `${v > 0 ? "+" : "−"}${Math.abs(v).toFixed(1)}`);
 
 /** Topics by how much more of its own words one side spent on them. */
@@ -46,12 +47,12 @@ function Gaps({ topics }: { topics: Topic[] }) {
         return (
           <button key={r.topic} className="div" aria-pressed={open === r.topic} onClick={() => setOpen(open === r.topic ? null : r.topic)}
             title={`Government ${pct(r.government_share ?? 0)}, opposition ${pct(r.opposition_share ?? 0)} of its own words`}>
-            <span>{name(r)}</span><span className="l">{g < 0 && <i style={{ width: `${(-g / max) * 100}%` }} />}</span>
+            <span><TopicLabel t={r} words={false} /></span><span className="l">{g < 0 && <i style={{ width: `${(-g / max) * 100}%` }} />}</span>
             <span className="r">{g > 0 && <i style={{ width: `${(g / max) * 100}%` }} />}</span><span className="v">{signed(g)}</span>
           </button>
         );
       })}
-      {t && <div style={{ marginTop: 12 }}><b>{name(t)}</b>: {pct(t.government_share ?? 0)} of government words, {pct(t.opposition_share ?? 0)} of opposition words, {nf.format(t.size)} speeches<Sources key={t.topic} cited={t.speeches_by_sitting} /></div>}
+      {t && <div style={{ marginTop: 12 }}><b><TopicLabel t={t} /></b>: {pct(t.government_share ?? 0)} of government words, {pct(t.opposition_share ?? 0)} of opposition words, {nf.format(t.size)} speeches<Sources key={t.topic} cited={t.speeches_by_sitting} /></div>}
     </>
   );
 }
@@ -97,7 +98,7 @@ export default function GovOppView() {
       {!era.sides_ready ? <NotLinked era={era} /> : !data ? <p className="src">Loading…</p> : (
         <>
           {ranked.length > 0 && (
-            <ChartCard title="Share of each side’s own words, by topic" note="English speeches of 50 words or more, gap in percentage points. Click a topic for its sittings."
+            <ChartCard title="Share of each side’s own words, by topic" note="English speeches of 50 words or more, gap in percentage points. Topic names were written by AI from each topic’s top words; click a topic for its sittings and words."
               table={<DataTable head={["Topic", "Government", "Opposition", "Gap (points)"]} rows={ranked.map((t) => [name(t), pct(t.government_share ?? 0), pct(t.opposition_share ?? 0), signed(points(t))])} />}>
               <Gaps key={era.lok_sabha} topics={ranked} />
             </ChartCard>

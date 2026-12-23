@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Topic, nf, nice, ordinal, pct, topicName, useJson } from "../lib/data";
+import { Topic, nf, nice, ordinal, pct, topicLabel, useJson } from "../lib/data";
+import { TopicLabel } from "../ui/ai";
 import { EraNote, EraPicker, Sources, Status, useEra } from "../ui/common";
 
 export default function TopicsView() {
@@ -15,8 +16,8 @@ export default function TopicsView() {
   return (
     <section className="wrap stack">
       <div>
-        <h1>{chosen ? `The largest topic of the ${ordinal(era.lok_sabha)} Lok Sabha: ${topicName(rows[0].words)}` : "Topics"}</h1>
-        <p className="lede">English speeches of 50 words or more, grouped by meaning. A topic’s name is its most typical words, chosen by the computer. The same topics are used for every Lok Sabha.</p>
+        <h1>{chosen ? `The largest topic of the ${ordinal(era.lok_sabha)} Lok Sabha: ${topicLabel(rows[0])}` : "Topics"}</h1>
+        <p className="lede">English speeches of 50 words or more, grouped by meaning. The same topics are used for every Lok Sabha. Topic names are AI-written (marked AI-named) from each topic’s most typical words, which are shown with it; Vishal can correct any name.</p>
         <div style={{ marginTop: 14 }}><EraPicker coverage={coverage} era={era} setEra={(n) => { setEra(n); setPick(null); }} /></div>
         <EraNote era={era} />
       </div>
@@ -28,13 +29,14 @@ export default function TopicsView() {
             <h3>By number of speeches</h3>
             {rows.map((t, i) => (
               <button key={t.topic} className={`row bar${i ? "" : " top"}`} onClick={() => setPick(t.topic)} aria-pressed={t.topic === chosen.topic}>
-                <span>{topicName(t.words)}</span><span className="t"><i style={{ width: `${(t.size / max) * 100}%` }} /></span><span className="v">{nf.format(t.size)}</span>
+                <span>{topicLabel(t)}</span><span className="t"><i style={{ width: `${(t.size / max) * 100}%` }} /></span><span className="v">{nf.format(t.size)}</span>
               </button>
             ))}
           </div>
           <div className="card">
-            <h2>{topicName(chosen.words)}</h2>
+            <h2><TopicLabel t={chosen} words={false} /></h2>
             <p className="src">Typical words: {chosen.words.map(nice).join(", ")}</p>
+            {chosen.ai_named && <p className="src">The name was written by AI from these words and a few sample sentences; the numbers come from the speeches themselves.</p>}
             {era.sides_ready && chosen.government_share !== null && chosen.opposition_share !== null && (
               <div className="bars" style={{ margin: "14px 0" }}>
                 {([["Government", chosen.government_share, "gov"], ["Opposition", chosen.opposition_share, "opp"]] as const).map(([n, v, c]) => (

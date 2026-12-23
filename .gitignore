@@ -12,3 +12,4 @@ node_modules/
 
 # Site data: rebuilt by `atlas publish-site` (docs/site/)
 web/public/data/site/
+!data/topics/

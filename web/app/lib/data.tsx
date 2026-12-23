@@ -26,7 +26,8 @@ export type GovOpp = {
   party_share: { party: string; mps: number; speeches: number; words: number; share_of_words: number;
     words_per_mp: number | null; sitting_ids: string[] }[];
 };
-export type Topic = { topic: number; size: number; words: string[]; government_share: number | null;
+export type Named = { name?: string | null; ai_named?: boolean };
+export type Topic = Named & { topic: number; size: number; words: string[]; government_share: number | null;
   opposition_share: number | null; speeches_by_sitting: Cited };
 export type Leader = { key: string; name: string; party: string; pm: boolean; office: string; words: number;
   speeches: number; speeches_by_sitting: Cited };
@@ -35,7 +36,7 @@ export type MpFile = { shards: number; mps: MpRow[] };
 export type MpProfile = { key: string; name: string; party: string; constituency: string | null; state: string | null;
   words: number; speeches: number; sittings: number; by_year: Record<string, number>; speeches_by_sitting: Cited;
   longest: { id: string; title: string | null; words: number }[];
-  signature: { w: string; z: number; n: number }[]; topics: { words: string[]; n: number; speeches_by_sitting: Cited }[] };
+  signature: { w: string; z: number; n: number }[]; topics: (Named & { words: string[]; n: number; speeches_by_sitting: Cited })[] };
 export type WordsFile = {
   years: { year: number; english: [number, number, number]; hindi: [number, number, number]; lok_sabhas: number[]; provisional: boolean; partial: boolean }[];
   words: { w: string; n: [number, number, number][] }[];
@@ -95,6 +96,9 @@ export const nice = (w: string) => (CAPS.has(w) ? w.toUpperCase() : PROPER.has(w
 export const topicName = (words: string[], n = 3) =>
   words.filter((w, i) => !words.slice(0, i).some((v) => v.slice(0, 4) === w.slice(0, 4))).slice(0, n).map(nice).join(", ");
 
+/** A topic's AI name where there is one, else its top words. */
+export const topicLabel = (t: Named & { words: string[] }, n = 3) => t.name ?? topicName(t.words, n);
+
 export const nf = new Intl.NumberFormat("en-IN");
 export const pct = (v: number, digits = 1) => `${(v * 100).toFixed(digits)}%`;
 export const ordinal = (n: number) => `${n}${n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"}`;
@@ -107,6 +111,6 @@ export const years = (c: Coverage) => `${c.start}–${c.end ? String(c.end).slic
 export type Quote = { text: string; speech_id: string; sitting_id: string; date: string; name: string; url: string };
 export type Story = {
   years: { year: number; speeches: number; words: number; government_share: number | null; sitting_ids: string[] }[];
-  river: { years: number[]; topics: { topic: number; words: string[]; share: number[]; sitting_ids: string[][] }[] } | null;
-  chapters: { lok_sabha: number; topic?: number; words?: string[]; share?: number; usual?: number; quote?: Quote | null }[];
+  river: { years: number[]; topics: (Named & { topic: number; words: string[]; share: number[]; sitting_ids: string[][] })[] } | null;
+  chapters: (Named & { lok_sabha: number; topic?: number; words?: string[]; share?: number; usual?: number; quote?: Quote | null })[];
 };

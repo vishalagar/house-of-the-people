@@ -46,6 +46,13 @@ def write(path: Path, data: Any) -> None:
     tmp.replace(path)
 
 
+def table(path: Path) -> list[dict[str, Any]]:
+    """Rows of a Parquet file; none when a stage had nothing to write (no party dates yet)."""
+    if not path.exists() or not pq.read_schema(path).names:
+        return []
+    return pq.read_table(path).to_pylist()
+
+
 def rows(sql: str, **params: Any) -> list[dict[str, Any]]:
     return duckdb.sql(sql, params=params).to_arrow_table().to_pylist()
 
@@ -108,8 +115,7 @@ def coverage_row(raw: Path, interim: Path, status: Path, ls: int) -> dict[str, A
                    "FILTER (role IN ('question', 'answer')) AS n FROM read_parquet($e) GROUP BY 1) q "
                    "USING (file_id)", f=str(ws / "segment_files.parquet"),
                    e=str(ws / "speeches_enriched.parquet"))[0]
-    share = rows("SELECT government_share, date FROM read_parquet($f)",
-                 f=str(ws / "agg_gov_opp_sitting.parquet"))
+    share = table(ws / "agg_gov_opp_sitting.parquet")
     speeches = sum(d["speeches"] for d in day)
     has_status = any(s.lok_sabha == ls for s in load_status(status))
     linked = round(sum(d["linked"] for d in day) / speeches, 4) if speeches else 0.0
@@ -146,13 +152,13 @@ def gov_opp(ws: Path) -> dict[str, Any]:
     sit = [{**{k: r[k] for k in keep},
             "government_seqs": ranges(int(x[-4:]) for x in r["government_speech_ids"]),
             "opposition_seqs": ranges(int(x[-4:]) for x in r["opposition_speech_ids"])}
-           for r in pq.read_table(ws / "agg_gov_opp_sitting.parquet").to_pylist()]
+           for r in table(ws / "agg_gov_opp_sitting.parquet")]
     sig = [{k: r[k] for k in ("side", "rank", "word", "z", "count", "sitting_ids")}
-           for r in pq.read_table(ws / "agg_signature_words.parquet").to_pylist()
+           for r in table(ws / "agg_signature_words.parquet")
            if r["rank"] <= TOP_WORDS]
     party = [{k: r[k] for k in ("party", "mps", "speeches", "words", "share_of_words",
                                 "words_per_mp", "sitting_ids")}
-             for r in pq.read_table(ws / "agg_party_share.parquet").to_pylist()]
+             for r in table(ws / "agg_party_share.parquet")]
     return {"sittings": sit, "signature_words": sig, "party_share": party}
 
 
@@ -224,7 +230,7 @@ def mp_topics(ws: Path) -> dict[str, list[dict[str, Any]]]:
                       "SELECT * FROM m QUALIFY row_number() OVER (PARTITION BY key ORDER BY words DESC) <= 6 "
                       "ORDER BY words DESC", k=list(names), t=str(path),
                       e=str(ws / "speeches_enriched.parquet")):
-            out[r["key"]].append({"words": names[r["topic"]][:6], "n": r["words"],
+            out[r["key"]].append({"words": names[r["topic"]][:6], **story.label(r["topic"], names), "n": r["words"],
                                   "speeches_by_sitting": compact(r["ids"])})
     return out
 
@@ -261,7 +267,7 @@ def topics(ws: Path) -> list[dict[str, Any]] | None:
                 "WHERE list_contains($k, t.topic) GROUP BY 1 ORDER BY size DESC",
                 k=list(words), t=str(path), e=str(ws / "speeches_enriched.parquet"))
     g, o = sum(r["g"] for r in data), sum(r["o"] for r in data)
-    return [{"topic": r["topic"], "size": r["size"], "words": words[r["topic"]],
+    return [{"topic": r["topic"], "size": r["size"], "words": words[r["topic"]], **story.label(r["topic"], words),
              "government_share": round(r["g"] / g, 4) if g else None,
              "opposition_share": round(r["o"] / o, 4) if o else None,
              "speeches_by_sitting": compact(r["ids"])} for r in data]

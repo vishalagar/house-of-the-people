@@ -1,7 +1,7 @@
 "use client";
 
 import { ReactNode, useState } from "react";
-import { MpProfile, dateOf, nf, nice, partyName, sittingOfSpeech, topicName, useJson } from "../lib/data";
+import { MpProfile, dateOf, nf, nice, partyName, sittingOfSpeech, topicLabel, useJson } from "../lib/data";
 import { Sources } from "./common";
 
 /** Ruled index card: name, role, most distinctive words, totals. */
@@ -36,11 +36,11 @@ export function PersonTopics({ mp }: { mp: MpProfile }) {
       <div className="bars" style={{ marginTop: 10 }}>
         {mp.topics.map((x, i) => (
           <button key={x.words.join()} className={`row bar${i ? "" : " top"}`} aria-pressed={i === pick} onClick={() => setPick(i)}>
-            <span>{topicName(x.words)}</span><span className="t"><i style={{ width: `${(x.n / max) * 100}%` }} /></span><span className="v">{nf.format(x.n)}</span>
+            <span>{topicLabel(x)}</span><span className="t"><i style={{ width: `${(x.n / max) * 100}%` }} /></span><span className="v">{nf.format(x.n)}</span>
           </button>
         ))}
       </div>
-      <p className="src">Words in English speeches of 50 words or more. Sittings for “{topicName(t.words)}”:</p>
+      <p className="src">Words in English speeches of 50 words or more. Sittings for “{topicLabel(t)}”{t.ai_named ? " (AI-named)" : ""}:</p>
       <Sources key={`${mp.key}${pick}`} cited={t.speeches_by_sitting} />
     </>
   );

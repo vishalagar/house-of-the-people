@@ -23,7 +23,7 @@ function Step({ ch, era, on, i }: { ch: Chapter; era: Coverage; on: boolean; i: 
         <div className="yrs">{span(era)}{era.status === "partial" ? ` · ${era.processed} of ${era.total} sittings` : ""}</div>
         <h3 className="big">{eraName(era)}</h3>
         {ch.words && ch.share !== undefined && ch.usual !== undefined && (
-          <p><b>{cap(topicName(ch.words))}</b> took {pct(ch.share)} of the words spoken on a subject, against {pct(ch.usual)} across all Lok Sabhas read so far.</p>
+          <p><b>{ch.name ?? cap(topicName(ch.words))}</b>{ch.ai_named && <span className="ai">AI-named</span>} took {pct(ch.share)} of the words spoken on a subject, against {pct(ch.usual)} across all Lok Sabhas read so far.</p>
         )}
         {era.government_share != null && <p>In the middle sitting, government MPs spoke {pct(era.government_share, 0)} of party words.</p>}
         {ch.quote && (
@@ -66,16 +66,16 @@ function Scrolly({ story, rows }: { story: Story; rows: Coverage[] }) {
         </div>
         <div className="sticky">
           <div className="card">
-            <h2 className="rivertitle">{t && best ? `${cap(topicName(t.words, 2))} reached ${pct(t.share[best.i])} of subject words in ${best.y}` : `${eraName(era)}: government share of party words`}</h2>
+            <h2 className="rivertitle">{t && best ? `${t.name ?? cap(topicName(t.words, 2))} reached ${pct(t.share[best.i])} of subject words in ${best.y}` : `${eraName(era)}: government share of party words`}</h2>
             {river ? <River river={river} eras={rows} topic={ch.topic ?? null} active={era.lok_sabha} height={tall} onPick={(topic, year) => setPick({ topic, year })} />
               : <TimeChart label="Government share by year" years={story.years.map((y) => y.year)} eras={rows} format={(v) => pct(v, 0)} height={tall} area series={[{ name: "Government", color: "var(--gov)", values: gov }]} />}
-            <p className="src wide">The {river?.topics.length ?? 0} largest topics in English speeches, as shares of each year’s words on a subject. Topics are named by their most typical words. <a href="#explore">Skip to explore ↓</a></p>
+            <p className="src wide">The {river?.topics.length ?? 0} largest topics in English speeches, as shares of each year’s words on a subject. Topic names were written by AI from each topic’s most typical words. <a href="#explore">Skip to explore ↓</a></p>
           </div>
         </div>
       </div>
       {picked && pick && river && (
         <div className="card">
-          <h3>{cap(topicName(picked.words))} in {pick.year}</h3>
+          <h3>{picked.name ?? cap(topicName(picked.words))} in {pick.year}</h3>
           <Sources key={`${pick.topic}${pick.year}`} ids={picked.sitting_ids[river.years.indexOf(pick.year)]} />
         </div>
       )}

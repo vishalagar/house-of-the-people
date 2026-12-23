@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Leader, MpFile, MpProfile, nf, nice, ordinal, partyName, shardOf, topicName, useJson } from "../lib/data";
+import { Leader, MpFile, MpProfile, nf, nice, ordinal, partyName, shardOf, topicLabel, useJson } from "../lib/data";
 import { EraNote, EraPicker, NotLinked, Sources, Status, useEra } from "../ui/common";
 import { IndexCard, PersonTopics, Signature } from "../ui/person";
 
@@ -40,7 +40,7 @@ export default function LeadersView() {
               <>
                 <IndexCard mp={{ ...mp, words: chosen.words, speeches: chosen.speeches, sittings: Object.keys(chosen.speeches_by_sitting).length }}
                   role={`${chosen.pm ? "Prime Minister · " : ""}${partyName(chosen.party)} · ${chosen.office || "office not read"}`} />
-                <div className="card"><h3>{mp.topics[0] ? `Spoke most on ${topicName(mp.topics[0].words)}` : "Topics"}</h3><PersonTopics key={mp.key + era.lok_sabha} mp={mp} /></div>
+                <div className="card"><h3>{mp.topics[0] ? `Spoke most on ${topicLabel(mp.topics[0])}` : "Topics"}</h3><PersonTopics key={mp.key + era.lok_sabha} mp={mp} /></div>
                 {mp.signature.length > 0 && <div className="card"><h3>“{nice(mp.signature[0].w)}” sets them apart the most</h3><Signature mp={mp} /></div>}
               </>
             ) : <p className="src">Loading…</p>}
